@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}알림함 · 언제비어?{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>알림함</h1>
+  <span id="unread-info" class="muted"></span>
+</div>
+<div id="banner" class="banner" role="status" hidden></div>
+
+<section class="card settings">
+  <h2>알림 받는 방법</h2>
+  <div class="setting-row">
+    <div class="setting-main">
+      <strong>화면 알림</strong>
+      <div class="muted">이 사이트가 열려 있으면 화면 오른쪽 아래에 표시됩니다.</div>
+    </div>
+    <label class="switch" title="화면 알림 켜기/끄기"><input type="checkbox" autocomplete="off" id="screen-toggle"><span></span></label>
+  </div>
+  <div class="setting-row">
+    <div class="setting-main">
+      <strong>데스크톱 알림</strong>
+      <div class="muted" id="desktop-status">이 사이트 탭이 열려 있으면 다른 창을 보고 있어도 Windows 알림으로 표시됩니다.</div>
+      <div class="setting-actions" id="desktop-actions" hidden>
+        <button class="btn btn-secondary btn-sm" id="desktop-test" type="button">테스트 알림 보내기</button>
+      </div>
+    </div>
+    <label class="switch" title="데스크톱 알림 켜기/끄기"><input type="checkbox" autocomplete="off" id="desktop-toggle"><span></span></label>
+  </div>
+  <form class="setting-row" id="email-form">
+    <div class="setting-main">
+      <strong>메일 알림</strong>
+      <div class="muted">사이트를 닫아 두어도 받을 수 있습니다.</div>
+      {% if not mail_enabled %}<div class="warn">현재 서버에 메일 발송이 설정되지 않아 메일이 나가지 않습니다.</div>{% endif %}
+      <div class="setting-actions">
+        <input name="email" type="email" maxlength="254" placeholder="you@example.com" value="{{ user.email or '' }}">
+        <button class="btn btn-secondary btn-sm" type="submit">주소 저장</button>
+      </div>
+    </div>
+    <label class="switch" title="메일 알림 켜기/끄기"><input type="checkbox" autocomplete="off" id="email-toggle"
+      {{ 'checked' if user.email and user.email_enabled else '' }} {{ '' if user.email else 'disabled' }}><span></span></label>
+  </form>
+</section>
+<ul id="noti-list" class="noti-list"><li class="placeholder">불러오는 중…</li></ul>
+
+<h2 class="section-title">신청 중인 알림</h2>
+<ul id="sub-list" class="noti-list"><li class="placeholder">불러오는 중…</li></ul>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('js/notifications.js') }}"></script>{% endblock %}

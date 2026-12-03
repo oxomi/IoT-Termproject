@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}대시보드 · 언제비어?{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>GPU 대시보드</h1>
+  <div class="meta">
+    <span id="source-badge" class="chip chip-mock" hidden>MOCK</span>
+    <span id="refresh-info" class="muted">{{ poll_seconds }}초마다 자동 갱신</span>
+  </div>
+</div>
+
+<div id="banner" class="banner" role="status" hidden></div>
+
+<section class="stats" aria-label="상태별 개수">
+  <div class="stat"><span>전체 GPU</span><strong id="c-total">-</strong></div>
+  <div class="stat s-in_use"><span>사용 중</span><strong id="c-in_use">-</strong></div>
+  <div class="stat s-available"><span>사용 가능</span><strong id="c-available">-</strong></div>
+  <div class="stat s-reserved"><span>예약됨</span><strong id="c-reserved">-</strong></div>
+  <div class="stat s-checking small"><span>확인 중</span><strong id="c-checking">-</strong></div>
+  <div class="stat s-unknown small"><span>상태 불명</span><strong id="c-unknown">-</strong></div>
+</section>
+
+<section id="gpu-grid" class="grid" aria-live="polite">
+  <div class="placeholder">GPU 정보를 불러오는 중…</div>
+</section>
+
+<dialog id="reserve-dialog" class="dialog">
+  <form id="reserve-form" method="dialog">
+    <h2 id="reserve-title">GPU 예약</h2>
+    <p id="reserve-hint" class="muted"></p>
+    <label>시작 (KST)<input type="datetime-local" name="start" required></label>
+    <label>종료 (KST)<input type="datetime-local" name="end" required></label>
+    <p id="reserve-error" class="form-error" role="alert" hidden></p>
+    <div class="slots">
+      <h3>이 GPU의 예약 <span class="muted">(앞으로 48시간)</span></h3>
+      <ul id="reserve-slots"><li class="muted">불러오는 중…</li></ul>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="reserve-cancel">취소</button>
+      <button type="submit" class="btn btn-primary" id="reserve-submit">예약하기</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('js/dashboard.js') }}"></script>{% endblock %}

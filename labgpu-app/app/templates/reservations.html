@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}예약 목록 · 언제비어?{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>예약 목록</h1>
+  <label class="toggle"><input type="checkbox" id="mine-only"> 내 예약만</label>
+</div>
+<div id="banner" class="banner" role="status" hidden></div>
+<div class="table-wrap">
+  <table class="table">
+    <thead><tr><th>GPU</th><th>예약자</th><th>시작 (KST)</th><th>종료 예정 (KST)</th><th>상태</th><th></th></tr></thead>
+    <tbody id="res-body"><tr><td colspan="6" class="placeholder">불러오는 중…</td></tr></tbody>
+  </table>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ static_url('js/reservations.js') }}"></script>{% endblock %}
