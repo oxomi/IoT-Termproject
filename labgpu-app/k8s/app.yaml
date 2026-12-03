@@ -1,0 +1,96 @@
+# 언제비어? 웹앱: 마이그레이션(initContainer) → uvicorn, Service, Route(HTTPS)
+# 비밀값은 Secret labgpu-app (create-secrets.ps1로 생성, Git에 넣지 않음)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: labgpu-config
+  labels: {app: labgpu}
+data:
+  SESSION_HTTPS_ONLY: "true"
+  SMTP_HOST: smtp.gmail.com
+  SMTP_PORT: "587"
+  SMTP_SECURITY: starttls
+  # 배포 후 Route 주소로 바꾼다 (메일 본문 링크). k8s/README.md 참고
+  APP_BASE_URL: ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: labgpu-app
+  labels: {app: labgpu, component: web}
+  annotations:
+    # 새 이미지가 빌드되면 자동 롤아웃
+    image.openshift.io/triggers: >-
+      [{"from":{"kind":"ImageStreamTag","name":"labgpu-app:latest"},"fieldPath":"spec.template.spec.containers[?(@.name==\"app\")].image"},
+       {"from":{"kind":"ImageStreamTag","name":"labgpu-app:latest"},"fieldPath":"spec.template.spec.initContainers[?(@.name==\"migrate\")].image"}]
+spec:
+  replicas: 1   # 마이그레이션을 initContainer로 돌리므로 우선 1개
+  selector:
+    matchLabels: {app: labgpu, component: web}
+  template:
+    metadata:
+      labels: {app: labgpu, component: web}
+    spec:
+      initContainers:
+        - name: migrate
+          image: labgpu-app:latest
+          command: ["alembic", "upgrade", "head"]
+          envFrom:
+            - configMapRef: {name: labgpu-config}
+            - secretRef: {name: labgpu-app}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: labgpu-app:latest
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef: {name: labgpu-config}
+            - secretRef: {name: labgpu-app}
+          readinessProbe:
+            httpGet: {path: /readyz, port: 8080}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /healthz, port: 8080}
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: labgpu-app
+  labels: {app: labgpu, component: web}
+spec:
+  selector: {app: labgpu, component: web}
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: labgpu-app
+  labels: {app: labgpu, component: web}
+spec:
+  to:
+    kind: Service
+    name: labgpu-app
+  port:
+    targetPort: http
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect

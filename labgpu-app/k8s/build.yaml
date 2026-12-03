@@ -1,0 +1,34 @@
+# 이미지 빌드: GitHub 저장소의 labgpu-app/Dockerfile을 클러스터 안에서 빌드 (로컬 Docker 불필요)
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: labgpu-app
+  labels: {app: labgpu}
+spec:
+  lookupPolicy:
+    local: true   # Deployment에서 image: labgpu-app:latest 로 바로 참조
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: labgpu-app
+  labels: {app: labgpu}
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/oxomi/IoT-Termproject.git
+      ref: main
+    contextDir: labgpu-app
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: labgpu-app:latest
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {memory: 1Gi}
+  runPolicy: Serial

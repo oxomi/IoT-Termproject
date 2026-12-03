@@ -1,0 +1,65 @@
+# PostgreSQL 16 (sclorg 공개 이미지: OpenShift 임의 UID 실행 지원)
+# 비밀번호는 Secret labgpu-db (create-secrets.ps1로 생성, Git에 넣지 않음)
+apiVersion: v1
+kind: Service
+metadata:
+  name: labgpu-db
+  labels: {app: labgpu, component: db}
+spec:
+  selector: {app: labgpu, component: db}
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: labgpu-db
+  labels: {app: labgpu, component: db}
+spec:
+  serviceName: labgpu-db
+  replicas: 1
+  selector:
+    matchLabels: {app: labgpu, component: db}
+  template:
+    metadata:
+      labels: {app: labgpu, component: db}
+    spec:
+      containers:
+        - name: postgres
+          image: quay.io/sclorg/postgresql-16-c9s:latest
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - secretRef:
+                name: labgpu-db   # POSTGRESQL_USER / POSTGRESQL_PASSWORD / POSTGRESQL_DATABASE
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/pgsql/data
+          readinessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "pg_isready -h 127.0.0.1 -p 5432"]
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            exec:
+              command: ["/bin/sh", "-c", "pg_isready -h 127.0.0.1 -p 5432"]
+            initialDelaySeconds: 30
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 512Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            runAsNonRoot: true
+            seccompProfile: {type: RuntimeDefault}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

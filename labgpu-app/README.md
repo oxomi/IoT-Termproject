@@ -90,6 +90,10 @@ python -m agent.mock_agent --interval 60 --busy-cycles 3 --stop-after 10
 ```
 GPU 0: 사용 중 → idle(알림 확인), GPU 1: 계속 idle, GPU 2: 계속 사용 중, GPU 3: 10주기 후 누락(UNKNOWN). 화면에 MOCK 표시.
 
+## 배포 (ROSA/OpenShift)
+
+`Dockerfile`(UBI Python 3.12, non-root)과 `k8s/` 매니페스트 → [k8s/README.md](k8s/README.md)
+
 ## 상태 판별 규칙
 
 | 상태 | 조건 (위에서부터 우선) |
