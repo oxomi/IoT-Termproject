@@ -35,7 +35,7 @@ oc exec deploy/labgpu-app -- python -m app.cli add-server --id lab-server-01 --n
 
 # 5) 주소 확인 + 메일 링크 주소 설정
 $url = "https://" + (oc get route labgpu-app -o jsonpath='{.spec.host}')
-oc patch configmap labgpu-config --type merge -p "{\"data\":{\"APP_BASE_URL\":\"$url\"}}"
+oc set data configmap/labgpu-config APP_BASE_URL=$url
 oc rollout restart deploy/labgpu-app
 $url
 ```
