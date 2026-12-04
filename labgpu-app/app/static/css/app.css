@@ -115,14 +115,49 @@ input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); bo
 .card-actions .btn { flex: 1; }
 
 /* ---------- dialog ---------- */
-.dialog { border: none; border-radius: var(--radius); padding: 1.25rem; width: min(420px, 92vw); }
+.dialog { border: none; border-radius: 14px; padding: 1.4rem 1.5rem 1.2rem; width: min(500px, 94vw); }
 .dialog::backdrop { background: rgba(0, 0, 0, .35); }
+.dialog h2 { font-size: 1.3rem; margin-bottom: .2rem; }
+.dialog #reserve-hint { margin: 0 0 1rem; font-size: .85rem; }
 .actions { display: flex; justify-content: flex-end; gap: .5rem; }
-.slots { margin: .5rem 0 1rem; padding-top: .5rem; border-top: 1px solid var(--border); }
-.slots h3 { font-size: .9rem; margin: 0 0 .35rem; }
-.slots ul { list-style: none; margin: 0; padding: 0; max-height: 9rem; overflow-y: auto; font-size: .88rem; }
-.slots li { padding: .2rem .4rem; border-radius: 6px; }
-.slots li.overlap { background: #fdecea; color: var(--danger); font-weight: 600; }
+
+/* 예약 모달: 타임라인 */
+.tl { background: #f6f8f7; border: 1px solid var(--border); border-radius: 10px; padding: .7rem .8rem .5rem; margin-bottom: 1rem; }
+.tl-head { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem; font-size: .85rem; font-weight: 600; margin-bottom: .45rem; flex-wrap: wrap; }
+.tl-head .muted { font-weight: 400; font-size: .8rem; }
+.tl-legend { font-weight: 400; font-size: .75rem; color: var(--muted); display: flex; align-items: center; gap: .3rem; }
+.tl-legend i { display: inline-block; width: .7rem; height: .7rem; border-radius: 3px; margin-left: .35rem; }
+.lg-busy { background: #9aa8a2; } .lg-mine { background: var(--reserved); } .lg-sel { background: rgba(31, 86, 67, .25); outline: 2px solid var(--brand); outline-offset: -2px; }
+.tl-track { position: relative; height: 26px; background: #fff; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; overflow: hidden; }
+.tl-track b { position: absolute; top: 0; bottom: 0; width: 1px; background: #eef1ef; }
+.tl-track i { position: absolute; top: 0; bottom: 0; }
+.tl-block { background: #9aa8a2; cursor: help; }
+.tl-block.mine { background: var(--reserved); }
+.tl-sel { background: rgba(31, 86, 67, .22); border: 2px solid var(--brand); border-radius: 4px; pointer-events: none; }
+.tl-sel.bad { background: rgba(179, 38, 30, .2); border-color: var(--danger); }
+.tl-ticks { position: relative; height: 1.1rem; font-size: .7rem; color: var(--muted); }
+.tl-ticks span { position: absolute; top: .15rem; transform: translateX(-50%); white-space: nowrap; }
+.tl-ticks span:first-child { transform: none; }
+.tl-list { list-style: none; margin: .35rem 0 0; padding: 0; max-height: 6.5rem; overflow-y: auto; font-size: .82rem; }
+.tl-list li { display: flex; justify-content: space-between; gap: .5rem; padding: .15rem .35rem; border-radius: 5px; color: var(--muted); }
+.tl-list li.mine { color: var(--reserved); }
+.tl-list li.hit { color: var(--danger); font-weight: 600; }
+
+/* 예약 모달: 입력 */
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.field-row label { margin-bottom: .5rem; font-weight: 600; font-size: .85rem; }
+.field-row input { font-size: .9rem; min-width: 0; }
+.dur-chips { display: flex; align-items: center; gap: .35rem; flex-wrap: wrap; margin-bottom: .8rem; }
+.dur-chips .muted { font-size: .82rem; margin-right: .2rem; }
+.dur-chips button { font: inherit; font-size: .82rem; padding: .25rem .7rem; border-radius: 999px; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; }
+.dur-chips button:hover { border-color: var(--brand); }
+.dur-chips button.on { background: var(--brand); border-color: var(--brand); color: #fff; }
+.res-status { font-size: .88rem; padding: .55rem .75rem; border-radius: 8px; margin-bottom: 1rem; background: #f6f8f7; color: var(--muted); line-height: 1.6; }
+.res-status.good { background: #e8f4ee; color: var(--available); font-weight: 600; }
+.res-status.good::before { content: "✓ "; }
+.res-status.bad { background: #fdecea; color: var(--danger); }
+.res-status .link-btn { font-weight: 600; }
+@media (max-width: 480px) { .field-row { grid-template-columns: 1fr; } }
 
 /* ---------- table / lists ---------- */
 .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }

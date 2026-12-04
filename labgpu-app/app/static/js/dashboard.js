@@ -128,57 +128,188 @@
   const dialog = document.getElementById("reserve-dialog");
   const form = document.getElementById("reserve-form");
   const errBox = document.getElementById("reserve-error");
+  const statusBox = document.getElementById("reserve-status");
   const submitBtn = document.getElementById("reserve-submit");
   const slotList = document.getElementById("reserve-slots");
+  const track = document.getElementById("tl-track");
+  const ticks = document.getElementById("tl-ticks");
+  const chips = document.getElementById("dur-chips");
+  const HOUR = 3600 * 1000;
+  const MAX_HOURS = 24;
+  const TL_SPAN = 24 * HOUR;
+  const hhmm = new Intl.DateTimeFormat("ko-KR", { timeZone: "Asia/Seoul", hour: "2-digit", minute: "2-digit", hour12: false });
+  const kstDay = (ms) => toKstInput(new Date(ms)).slice(0, 10);
   let target = null;
   let slots = [];
+  let tlStart = Date.now();
 
-  function overlaps(r) {
-    const s = fromKstInput(form.start.value), e = fromKstInput(form.end.value);
-    if (!s || !e) return false;
-    return new Date(r.start_at) < new Date(e) && new Date(r.end_at) > new Date(s);
+  const ms = (v) => (v ? new Date(fromKstInput(v)).getTime() : NaN);
+  const sel = () => ({ s: ms(form.start.value), e: ms(form.end.value) });
+  const who = (r) => (r.is_mine ? "내 예약" : esc(r.user_display_name));
+  function range(s, e) {
+    const tail = kstDay(s) === kstDay(e) ? hhmm.format(e) : fmt(new Date(e).toISOString());
+    return `${fmt(new Date(s).toISOString())} ~ ${tail}`;
+  }
+  function durText(d) {
+    const h = Math.floor(d / HOUR), m = Math.round((d % HOUR) / 60000);
+    return [h ? `${h}시간` : "", m ? `${m}분` : ""].filter(Boolean).join(" ") || "0분";
+  }
+  const conflictsOf = (s, e) => slots.filter((r) => new Date(r.start_at) < e && new Date(r.end_at) > s);
+
+  // 겹치지 않는 가장 이른 시작 시각 (s 이후, 길이 d 유지)
+  function nextFree(s, d) {
+    for (let i = 0; i < 100; i++) {
+      const c = conflictsOf(s, s + d);
+      if (!c.length) return s;
+      s = Math.ceil(Math.max(...c.map((r) => new Date(r.end_at).getTime())) / 60000) * 60000; // 입력칸이 분 단위라 올림
+    }
+    return s;
+  }
+  function setRange(s, e) {
+    form.start.value = toKstInput(new Date(s));
+    form.end.value = toKstInput(new Date(e));
+    update();
+  }
+
+  const pos = (t) => Math.max(0, Math.min(100, ((t - tlStart) / TL_SPAN) * 100));
+  function renderTimeline() {
+    const { s, e } = sel();
+    let html = "";
+    for (let t = Math.ceil(tlStart / HOUR) * HOUR; t < tlStart + TL_SPAN; t += HOUR) html += `<b style="left:${pos(t)}%"></b>`;
+    html += slots.map((r) => {
+      const a = pos(new Date(r.start_at).getTime()), b = pos(new Date(r.end_at).getTime());
+      if (b <= 0 || a >= 100) return "";
+      return `<i class="tl-block${r.is_mine ? " mine" : ""}" style="left:${a}%;width:${Math.max(b - a, .6)}%"
+                title="${range(new Date(r.start_at).getTime(), new Date(r.end_at).getTime())} · ${who(r)}"></i>`;
+    }).join("");
+    if (s < e && e > tlStart && s < tlStart + TL_SPAN) {
+      const a = pos(s), b = pos(e);
+      html += `<i class="tl-sel${conflictsOf(s, e).length ? " bad" : ""}" style="left:${a}%;width:${Math.max(b - a, .6)}%"></i>`;
+    }
+    track.innerHTML = html;
+
+    let t = Math.ceil(tlStart / HOUR) * HOUR, tk = `<span style="left:0">지금</span>`;
+    for (; t < tlStart + TL_SPAN; t += HOUR) {
+      const h = Number(hhmm.format(t).slice(0, 2)) % 24;
+      if (h % 6 === 0 && pos(t) > 8 && pos(t) < 95) tk += `<span style="left:${pos(t)}%">${h === 0 ? "자정" : h + "시"}</span>`;
+    }
+    ticks.innerHTML = tk;
   }
 
   function renderSlots() {
     if (!slots.length) {
-      slotList.innerHTML = `<li class="muted">예약 없음 — 원하는 시간을 자유롭게 고르세요.</li>`;
+      slotList.innerHTML = `<li class="muted">잡힌 예약이 없습니다. 원하는 시간을 자유롭게 고르세요.</li>`;
       return;
     }
-    slotList.innerHTML = slots.map((r) => `
-      <li class="${overlaps(r) ? "overlap" : ""}">${fmt(r.start_at)} ~ ${fmt(r.end_at)} · ${r.is_mine ? "나" : esc(r.user_display_name)}
-        ${overlaps(r) ? " (입력한 시간과 겹침)" : ""}</li>`).join("");
+    const { s, e } = sel();
+    slotList.innerHTML = slots.map((r) => {
+      const a = new Date(r.start_at).getTime(), b = new Date(r.end_at).getTime();
+      const hit = a < e && b > s;
+      return `<li class="${hit ? "hit" : ""}${r.is_mine ? " mine" : ""}"><span>${range(a, b)}</span><span>${who(r)}</span></li>`;
+    }).join("");
   }
 
-  async function loadSlots(gpuId) {
+  // 입력이 바뀔 때마다: 타임라인·목록 갱신 + 겹침/유효성 안내 + 예약 버튼 활성화
+  function update() {
+    const { s, e } = sel();
+    const d = e - s;
+    for (const b of chips.querySelectorAll("button")) b.classList.toggle("on", d === Number(b.dataset.h) * HOUR);
+    renderTimeline();
+    renderSlots();
+
+    let msg = "", cls = "", ok = false;
+    const c = isNaN(d) ? [] : conflictsOf(s, e);
+    if (isNaN(d)) msg = "시작과 종료 시간을 입력하세요.";
+    else if (d <= 0) { msg = "종료가 시작보다 늦어야 합니다."; cls = "bad"; }
+    else if (d > MAX_HOURS * HOUR) { msg = `한 번에 최대 ${MAX_HOURS}시간까지 예약할 수 있습니다.`; cls = "bad"; }
+    else if (s < Date.now() - 60 * 1000) { msg = "시작 시간이 이미 지났습니다."; cls = "bad"; }
+    else if (c.length) {
+      const free = nextFree(s, d);
+      msg = `이미 예약된 시간입니다: ${c.map((r) => `${range(new Date(r.start_at).getTime(), new Date(r.end_at).getTime())} ${who(r)}`).join(", ")}
+             <br><button type="button" class="link-btn" id="jump-free">${range(free, free + d)}로 옮기기</button>`;
+      cls = "bad";
+    } else { msg = `${range(s, e)} · ${durText(d)}`; cls = "good"; ok = true; }
+    statusBox.innerHTML = msg;
+    statusBox.className = `res-status ${cls}`;
+    submitBtn.disabled = !ok;
+  }
+
+  async function loadSlots(gpuId, keepUserRange) {
     slotList.innerHTML = `<li class="muted">불러오는 중…</li>`;
-    const to = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+    const to = new Date(Date.now() + 48 * HOUR).toISOString();
     try {
       const data = await api("GET", `/api/v1/reservations?gpu_id=${gpuId}&to=${encodeURIComponent(to)}`);
-      if (target && target.id === gpuId) { slots = data.items; renderSlots(); }
+      if (!target || target.id !== gpuId) return;
+      slots = data.items.filter((r) => new Date(r.end_at) > Date.now());
+      if (!keepUserRange) {
+        // 기본값이 기존 예약과 겹치면 가장 가까운 빈 시간으로 옮겨 둔다
+        const { s, e } = sel();
+        const free = nextFree(s, e - s);
+        if (free !== s) { setRange(free, free + (e - s)); return; }
+      }
+      update();
     } catch (e) {
       slotList.innerHTML = `<li class="warn">예약 목록을 불러오지 못했습니다. (${esc(e.message)})</li>`;
     }
   }
-  form.start.addEventListener("input", renderSlots);
-  form.end.addEventListener("input", renderSlots);
+
+  let lastDur = 2 * HOUR;
+  form.start.addEventListener("input", () => {
+    // 시작을 바꾸면 사용 시간은 그대로 두고 종료를 함께 옮긴다
+    const s = ms(form.start.value);
+    if (!isNaN(s)) form.end.value = toKstInput(new Date(s + lastDur));
+    update();
+  });
+  form.end.addEventListener("input", () => {
+    const { s, e } = sel();
+    if (e > s) lastDur = e - s;
+    update();
+  });
+  chips.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button[data-h]");
+    if (!b) return;
+    const s = ms(form.start.value);
+    if (isNaN(s)) return;
+    lastDur = Number(b.dataset.h) * HOUR;
+    setRange(s, s + lastDur);
+  });
+  statusBox.addEventListener("click", (ev) => {
+    if (ev.target.id !== "jump-free") return;
+    const { s, e } = sel();
+    const free = nextFree(s, e - s);
+    setRange(free, free + (e - s));
+  });
+  track.addEventListener("click", (ev) => {
+    if (ev.target.classList.contains("tl-block")) return;
+    const rect = track.getBoundingClientRect();
+    const t = tlStart + ((ev.clientX - rect.left) / rect.width) * TL_SPAN;
+    let s = Math.round(t / (10 * 60 * 1000)) * 10 * 60 * 1000; // 10분 단위
+    s = Math.max(s, Date.now() + 60 * 1000);
+    s = Math.ceil(s / 60000) * 60000;
+    setRange(s, s + lastDur);
+  });
 
   function openReserve(g, immediate) {
     const sameGpu = target && target.id === g.id;
     target = g;
+    tlStart = Date.now();
     document.getElementById("reserve-title").textContent = `GPU ${g.gpu_index} 예약`;
     document.getElementById("reserve-hint").textContent = immediate
-      ? "지금 바로 사용할 시간을 입력하세요. (최대 24시간)"
-      : "현재 사용 중이거나 확인 중인 GPU는 이후 시간으로 예약할 수 있습니다. (최대 24시간)";
-    if (!sameGpu || !form.start.value) {
+      ? "지금 바로 사용할 시간을 고르세요. 최대 24시간까지 예약할 수 있습니다."
+      : "지금은 쓸 수 없지만 이후 시간으로 예약할 수 있습니다. 최대 24시간까지 예약할 수 있습니다.";
+    const keep = sameGpu && !!form.start.value;
+    if (!keep) {
       const start = new Date(Date.now() + (immediate ? 0 : 10 * 60 * 1000));
       start.setSeconds(0, 0);
       if (immediate) start.setMinutes(start.getMinutes() + 1);
+      lastDur = 2 * HOUR;
       form.start.value = toKstInput(start);
-      form.end.value = toKstInput(new Date(start.getTime() + 2 * 3600 * 1000));
+      form.end.value = toKstInput(new Date(start.getTime() + lastDur));
     }
     errBox.hidden = true;
     slots = [];
-    loadSlots(g.id);
+    update();
+    loadSlots(g.id, keep);
     dialog.showModal();
   }
 
@@ -199,14 +330,10 @@
       toast("예약 완료", "예약 목록에서 확인할 수 있습니다.");
       refresh();
     } catch (e) {
-      // 409 등 실패 시 입력값은 그대로 두고 메시지만 표시
-      const c = e.conflict;
-      errBox.textContent = c
-        ? `${e.message} (${fmt(c.start_at)} ~ ${fmt(c.end_at)}, ${c.is_mine ? "내 예약" : c.user_display_name})`
-        : e.message;
+      // 그사이 다른 사람이 예약한 경우: 목록을 다시 불러오면 겹침 안내가 갱신된다
+      if (e.code === "RESERVATION_CONFLICT") { loadSlots(target.id, true); return; }
+      errBox.textContent = e.message;
       errBox.hidden = false;
-      if (e.code === "RESERVATION_CONFLICT") loadSlots(target.id);
-    } finally {
       submitBtn.disabled = false;
     }
   });

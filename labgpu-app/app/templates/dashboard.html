@@ -28,13 +28,30 @@
   <form id="reserve-form" method="dialog">
     <h2 id="reserve-title">GPU 예약</h2>
     <p id="reserve-hint" class="muted"></p>
-    <label>시작 (KST)<input type="datetime-local" name="start" required></label>
-    <label>종료 (KST)<input type="datetime-local" name="end" required></label>
-    <p id="reserve-error" class="form-error" role="alert" hidden></p>
-    <div class="slots">
-      <h3>이 GPU의 예약 <span class="muted">(앞으로 48시간)</span></h3>
-      <ul id="reserve-slots"><li class="muted">불러오는 중…</li></ul>
+
+    <section class="tl" aria-label="앞으로 24시간 예약 현황">
+      <div class="tl-head"><span>예약 현황 <span class="muted">· 앞으로 24시간</span></span>
+        <span class="tl-legend"><i class="lg-busy"></i>예약됨 <i class="lg-mine"></i>내 예약 <i class="lg-sel"></i>선택</span></div>
+      <div class="tl-track" id="tl-track" title="빈 곳을 누르면 그 시각부터 예약합니다"></div>
+      <div class="tl-ticks" id="tl-ticks"></div>
+      <ul class="tl-list" id="reserve-slots"><li class="muted">불러오는 중…</li></ul>
+    </section>
+
+    <div class="field-row">
+      <label>시작 <input type="datetime-local" name="start" required></label>
+      <label>종료 <input type="datetime-local" name="end" required></label>
     </div>
+    <div class="dur-chips" id="dur-chips" role="group" aria-label="사용 시간">
+      <span class="muted">사용 시간</span>
+      <button type="button" data-h="1">1시간</button>
+      <button type="button" data-h="2">2시간</button>
+      <button type="button" data-h="4">4시간</button>
+      <button type="button" data-h="8">8시간</button>
+      <button type="button" data-h="12">12시간</button>
+    </div>
+
+    <div id="reserve-status" class="res-status" role="status"></div>
+    <p id="reserve-error" class="form-error" role="alert" hidden></p>
     <div class="actions">
       <button type="button" class="btn btn-ghost" id="reserve-cancel">취소</button>
       <button type="submit" class="btn btn-primary" id="reserve-submit">예약하기</button>
