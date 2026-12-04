@@ -79,7 +79,7 @@
           <dt>VRAM</dt><dd>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB · 사용률 ${g.utilization_pct}%</dd>
           <dt>사용자</dt><dd>${users}</dd>
           <dt>종료 예정</dt><dd>${endText(g)}</dd>
-          <dt>예약</dt><dd>${reservationText(g)}</dd>
+          <dt>${g.current_reservation ? "진행 중 예약" : "다음 예약"}</dt><dd>${reservationText(g)}</dd>
           <dt>최신 수집</dt><dd>${fmtTime(g.last_collected_at)}
             ${delayed ? '<span class="warn"> · 수집 지연</span>' : ""}</dd>
           <dt>서버</dt><dd>${esc(g.server_name)} ${g.source === "mock" ? '<span class="chip chip-mock">MOCK</span>' : '<span class="chip">REAL</span>'}</dd>
