@@ -22,7 +22,7 @@ class Settings(BaseSettings):
     idle_required_seconds: int = 180
     sample_gap_seconds: int = 90
     busy_vram_mib: int = 256
-    busy_util_pct: int = 5
+    busy_util_pct: int = 10  # 상시 떠 있는 가벼운 프로세스(5~7%)는 사용 중으로 보지 않음
     # 프로세스가 VRAM을 잡고 있어도 사용률(5초 간격 측정의 구간 최댓값)이 이 시간 연속 busy_util_pct 이하면
     # '유휴 점유'로 보고 AVAILABLE. 빈 GPU 기준(idle_required_seconds)과 같게 둔다.
     idle_hold_seconds: int = 180

@@ -68,14 +68,15 @@ def test_idle_with_imminent_reservation_is_reserved(settings):
 
 
 def test_busy_thresholds(settings):
-    assert not is_busy(0, 256, 5, settings)
+    assert not is_busy(0, 256, 10, settings)  # 상시 6% 정도의 가벼운 사용은 사용 중 아님
+    assert not is_busy(0, 0, 6, settings)
     assert is_busy(0, 257, 0, settings)
-    assert is_busy(0, 0, 6, settings)
+    assert is_busy(0, 0, 11, settings)
     assert is_busy(1, 0, 0, settings)
 
 
 def test_idle_hold_after_10min_low_util_is_available(settings):
-    """프로세스가 VRAM 5GB를 잡고 있어도 사용률 ≤5%가 3분 연속이면 AVAILABLE(유휴 점유)."""
+    """프로세스가 VRAM 5GB를 잡고 있어도 사용률 ≤10%가 3분 연속이면 AVAILABLE(유휴 점유)."""
     from app.services.state import is_idle_hold
 
     def held(compute_idle_since, util=0):
