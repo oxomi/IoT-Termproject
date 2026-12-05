@@ -58,9 +58,15 @@ Step 로그에 남고 JUnit XML은 임시 볼륨에만 남는다. 영구 테스�
 ## 현재 확인 범위와 다음 작업
 
 - BuildConfig, ImageStream, Pipeline의 서버 dry-run 통과.
-- 실제 PipelineRun 테스트·빌드는 아직 실행하지 않음.
+- 2026-12-05 실제 PipelineRun `labgpu-ci-bcdp6` 성공: 테스트 50개 통과,
+  테스트/빌드 Task 모두 성공. 검증 커밋 `e3b1e52f67edcc029a233913cf1ed64895ec8648`.
+- 빌드 `labgpu-app-ci-1`의 이미지 digest:
+  `sha256:8ccfd4276c0458d9f8ff84b475b8c26a5f60a46ec46366107f8b62fabe2157f5`.
+- 검증 후 운영 Deployment generation은 기존 `8`을 유지했고 웹앱/DB 모두 1개 Ready.
 - 작업 브랜치는 `feat/tekton-ci`이며 `main`에는 아직 병합하지 않음.
-- GitHub push 트리거: webhook 관리 권한 및 Tekton Trigger 구성을 별도로 확인·구성해야 함.
+- GitHub push 트리거: 미구현. 현재 계정은 저장소 push 권한은 있지만 admin 권한은 없으며,
+  webhook 조회는 404 및 `admin:repo_hook` scope 필요 안내를 반환함.
+  토큰 scope와 저장소 webhook 관리 권한을 확인하거나, 소유자가 webhook을 등록해야 함.
 - Argo CD: team2에 관리 RoleBinding과 managed-by 라벨은 있지만, team21은
   openshift-gitops의 Application을 생성하거나 조회할 수 없음. 수업용 Argo CD UI/RBAC 또는
   관리자 제공 Application 등록 방식을 확인한 뒤 연결할 것.
