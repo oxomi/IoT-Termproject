@@ -1,12 +1,12 @@
 # Tekton CI (team2)
 
 현재 단계: GitHub 브랜치 push → Tekton 테스트·이미지 빌드 → Actions 결과 표시까지
-실제 자동 실행 검증 완료. Argo CD 배포는 미연결이다.
+실제 자동 실행 검증 완료. CI 성공 이미지 digest를 Git에 반영하는 job을 추가해 Argo CD와 연결한다.
 
 ## GitHub push 자동 실행
 
 `.github/workflows/tekton-ci.yaml`은 `feat/tekton-ci`의 앱/CI 코드 변경 push만 처리한다.
-Markdown 문서만 수정한 push는 실행하지 않는다. `main`, 다른 브랜치, PR 이벤트는 처리하지 않는다.
+Markdown 문서나 GitOps 파일만 수정한 push는 실행하지 않는다. `main`, 다른 브랜치, PR 이벤트는 처리하지 않는다.
 
 ```text
 feat/tekton-ci push
@@ -14,6 +14,8 @@ feat/tekton-ci push
   → OpenShift API로 labgpu-ci PipelineRun 생성
   → Tekton: 테스트 → 검증 이미지 빌드
   → Actions가 최종 성공/실패를 기다리고 결과·이미지 digest 표시
+  → publish-image job이 검증된 digest를 작업 브랜치에 커밋
+  → Argo CD가 Git 변경을 동기화해 웹앱 배포
 ```
 
 저장소 webhook 설정은 사용하지 않는다. GitHub Actions에는 다음 Secret이 필요하다.
@@ -56,9 +58,11 @@ Actions는 지정된 Pipeline을 실행하며 Git의 CI 정의를 자동 설치�
 YAML에 있는 테스트 비밀번호는 이 임시 DB 전용이며 운영 자격증명이 아니다.
 소스 다운로드는 공개 저장소 `oxomi/IoT-Termproject`를 대상으로 한다.
 
-이미지는 별도 ImageStream `labgpu-app-ci:latest`에 저장한다. 기존 Deployment는
-`labgpu-app:latest`를 감시하므로 이 CI를 실행해도 운영 웹앱은 자동 배포되지 않는다.
-추후 GitOps 연결에는 실행별 `image-digest`를 사용해 버전을 고정한다.
+이미지는 별도 ImageStream `labgpu-app-ci:latest`에 저장하고 실행별 digest를 Git에 기록한다.
+웹앱의 기존 ImageStream 롤아웃 트리거는 제거했으며, Argo CD가 Git의 digest를 기준으로 배포한다.
+수동 `run.ps1`은 테스트·빌드만 실행한다. Git 반영은 GitHub Actions의 `publish-image` job이 맡는다.
+이 job만 `contents: write` 권한을 가지며 기본 테스트 job은 `contents: read`다.
+빌드 중 브랜치가 변경되면 오래된 이미지 반영을 건너뛴다. Actions summary의 Published/Skipped를 확인한다.
 
 ## 검증 및 설치
 
@@ -114,9 +118,8 @@ Step 로그에 남고 JUnit XML은 임시 볼륨에만 남는다. 영구 테스�
   이미지 digest: `sha256:44c28145d670dd6053aea6743f5686aee8b4793b0827fc41a58dfba433204d99`.
 - 전용 계정·역할과 GitHub Actions Secret 설치 완료. dispatcher의 직접 Deployment 수정 권한 없음 확인.
   운영 Deployment generation `8`, 웹앱/DB Ready 상태 유지. `main`은 변경하지 않음.
-- Argo CD: team2에 관리 RoleBinding과 managed-by 라벨은 있지만, team21은
-  openshift-gitops의 Application을 생성하거나 조회할 수 없음. 수업용 Argo CD UI/RBAC 또는
-  관리자 제공 Application 등록 방식을 확인한 뒤 연결할 것.
+- Argo CD: UI에서 AppProject team2 / Application labgpu-app 등록, 최초 동기화 성공.
+  자동 동기화 활성화 완료. CI의 Git 이미지 갱신까지 포함한 전체 검증은 진행 중.
 
 참고: [Tekton Tasks / Sidecars](https://tekton.dev/docs/pipelines/tasks/),
 [PipelineRuns](https://tekton.dev/docs/pipelines/pipelineruns/).

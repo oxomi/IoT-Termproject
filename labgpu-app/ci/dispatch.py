@@ -87,12 +87,19 @@ def main():
         outcome = condition.get('status')
         if outcome in ('True', 'False'):
             results = {r['name']: r['value'] for r in status.get('results', [])}
+            if outcome == 'True':
+                digest = results.get('image-digest', '')
+                if not re.fullmatch(r'sha256:[0-9a-f]{64}', digest):
+                    raise ValueError('Successful build did not return a valid image digest')
+                if os.environ.get('GITHUB_OUTPUT'):
+                    with Path(os.environ['GITHUB_OUTPUT']).open('a', encoding='utf-8') as out:
+                        out.write(f'image_digest={digest}\n')
             summary = '\n'.join([
                 '### Tekton CI', f'- PipelineRun: `{name}`',
                 f'- Commit: `{revision}`', f'- Succeeded: **{outcome}**',
                 f'- Build: `{results.get("build-name", "not produced")}`',
                 f'- Image digest: `{results.get("image-digest", "not produced")}`',
-                '- Candidate image only; the running application is not redeployed.', '',
+                '- The publish-image job records this digest in Git for Argo CD.', '',
             ])
             if os.environ.get('GITHUB_STEP_SUMMARY'):
                 with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a', encoding='utf-8') as out:

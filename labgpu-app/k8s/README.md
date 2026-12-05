@@ -64,7 +64,8 @@ Sprint 3: Tekton(빌드·테스트 자동화) + ArgoCD(이 디렉터리 동기�
 
 `feat/tekton-ci` 브랜치에서는 GitHub Actions가 push를 받아 Tekton 테스트·이미지 빌드를 자동 실행한다.
 설정과 검증 결과는 [../ci/README.md](../ci/README.md) 참고.
-CI 이미지는 별도 ImageStream에 저장하며 운영 앱을 재배포하지 않는다. ArgoCD 배포 연결은 후속 작업이다.
+CI 성공 후 GitOps 이미지 digest를 브랜치에 기록하고 Argo CD가 웹앱을 배포하도록 연결했다.
+GitOps 전환 후 웹앱은 `../gitops/`에서 관리하며 이 디렉터리의 수동 배포 설정을 다시 적용하지 않는다.
 
 ## 참고
 

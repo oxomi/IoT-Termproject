@@ -1,7 +1,8 @@
 # Argo CD 배포 준비 (team2)
 
-현재 상태: 웹앱 매니페스트 서버 dry-run 통과. Argo CD Application 등록·동기화는 아직 수행하지 않았다.
-먼저 공용 Argo CD의 로그인과 사용 가능한 AppProject 이름을 확인해야 한다.
+현재 상태: AppProject `team2`의 Application `labgpu-app` 등록 및 최초 수동 동기화 성공.
+사용자가 UI에서 자동 동기화를 활성화했다. CI 성공 이미지의 Git 반영 기능을 연결했으며,
+실제 전체 자동 배포 검증 결과는 아래 기록을 참고한다.
 
 ## 관리 범위
 
@@ -31,17 +32,17 @@ Route 주소와 메일 링크용 APP_BASE_URL은 현재 운영 주소로 고정�
 
 | 필드 | 값 |
 |---|---|
-| Application Name | `labgpu-team2` |
-| Project Name | team21에 허용된 Project 이름 (확인 필요) |
-| Sync Policy | 처음에는 Manual |
+| Application Name | `labgpu-app` |
+| Project Name | `team2` |
+| Sync Policy | Automatic (Prune/Self Heal 비활성) |
 | Repository URL | `https://github.com/oxomi/IoT-Termproject.git` |
 | Revision | `feat/tekton-ci` |
 | Path | `labgpu-app/gitops` |
 | Cluster URL | `https://kubernetes.default.svc` |
 | Namespace | `team2` |
 
-YAML 등록 시 `application.example.yaml`의 `spec.project`를 실제 값으로 교체한다.
-`team2` Kubernetes namespace와 Argo CD AppProject는 다른 개념이므로 이름이 같다고 가정하지 않는다.
+`application.example.yaml`에 확인된 앱 이름, AppProject와 자동 동기화 설정을 기록했다.
+Kubernetes namespace와 Argo CD AppProject는 별개이며 이 수업 환경에서는 둘 다 `team2`다.
 team21은 현재 openshift-gitops namespace에 Application을 직접 생성할 Kubernetes 권한이 없다.
 Argo CD UI 권한도 없다면 관리자에게 위 설정으로 Application 등록을 요청한다.
 새 Argo CD 인스턴스를 만들거나 공용 관리자 권한을 변경하지 않는다.
@@ -54,13 +55,19 @@ Argo CD UI 권한도 없다면 관리자에게 위 설정으로 Application 등�
 4. 최초 Sync 후 `Synced / Healthy`, Deployment rollout, `/readyz`, 웹 로그인과 Agent 연동 확인.
 5. 최초 동기화가 정상인 뒤 자동 Sync를 설정하고 CI 성공 이미지 digest를 Git에 반영하도록 연결.
 
-현재 CI는 검증용 이미지만 만들며 GitOps 이미지 digest를 자동 수정하지 않는다.
-따라서 위 5번까지 완료해야 코드 push부터 GitOps 배포까지 이어진다.
+CI의 `publish-image` job은 테스트·빌드 성공 후 `kustomization.yaml`의 digest를 GitHub API로
+같은 `feat/tekton-ci` 브랜치에 커밋한다. Argo CD는 해당 Git 변경을 감지해 자동 배포한다.
+앱과 마이그레이션 컨테이너는 같은 digest를 사용한다.
+빌드 중 브랜치가 앞서 나갔다면 해당 빌드의 배포 반영을 건너뛰며, non-fast-forward push는 허용하지 않는다.
+자동 커밋은 `ci: 검증된 이미지 배포 버전 갱신 (...)` 형식이다.
+GitOps 파일만 바뀐 push는 CI를 실행하지 않아 빌드 반복을 방지한다.
 
 ## 검증 기록
 
 - 2026-12-05: ConfigMap, Service, Deployment, Route 서버 dry-run 통과.
-- 아직 실제 리소스 적용, ImageStream 트리거 제거, 앱 재배포는 하지 않음.
+- 최초 수동 Sync 완료: 화면 Synced / Healthy, Deployment 롤아웃 완료.
+  ImageStream 트리거 제거 확인, `/healthz`, `/readyz`, `/login` 모두 HTTP 200.
+- 자동 Sync: 사용자 UI에서 활성화 확인. 전체 자동 배포 검증은 진행 중.
 - GitOps 이미지: `sha256:44c28145d670dd6053aea6743f5686aee8b4793b0827fc41a58dfba433204d99`.
 
 참고: [Argo CD Applications in any namespace](https://argo-cd.readthedocs.io/en/stable/operator-manual/app-any-namespace/).

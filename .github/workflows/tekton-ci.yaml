@@ -7,6 +7,7 @@ on:
       - labgpu-app/**
       - .github/workflows/tekton-ci.yaml
       - '!**/*.md'
+      - '!labgpu-app/gitops/**'
 
 permissions:
   contents: read
@@ -19,16 +20,36 @@ jobs:
   test-and-build:
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    outputs:
+      image_digest: ${{ steps.tekton.outputs.image_digest }}
     steps:
       - name: Checkout pushed commit
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
       - name: Check CI dispatcher behavior
-        run: python3 -m unittest discover -s labgpu-app/ci -p test_dispatch.py
+        run: python3 -m unittest discover -s labgpu-app/ci -p 'test_*.py'
       - name: Run Tekton tests and candidate image build
+        id: tekton
         env:
           OPENSHIFT_SERVER: ${{ secrets.LABGPU_OPENSHIFT_SERVER }}
           OPENSHIFT_TOKEN: ${{ secrets.LABGPU_OPENSHIFT_TOKEN }}
           PYTHONUNBUFFERED: '1'
         run: python3 labgpu-app/ci/dispatch.py
+
+  publish-image:
+    needs: test-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout tested commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Commit tested image digest for Argo CD
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          IMAGE_DIGEST: ${{ needs.test-and-build.outputs.image_digest }}
+        run: python3 labgpu-app/ci/promote.py

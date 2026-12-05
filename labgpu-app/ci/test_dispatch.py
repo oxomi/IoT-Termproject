@@ -26,7 +26,10 @@ class DispatchTests(unittest.TestCase):
 
     def run_with_status(self, outcome):
         responses = [io.BytesIO(b'{}'), io.BytesIO(json.dumps({
-            'status': {'conditions': [{'type': 'Succeeded', 'status': outcome}]},
+            'status': {
+                'conditions': [{'type': 'Succeeded', 'status': outcome}],
+                'results': [{'name': 'image-digest', 'value': 'sha256:' + 'b' * 64}],
+            },
         }).encode())]
         with patch('urllib.request.urlopen', side_effect=responses) as http:
             with contextlib.redirect_stdout(io.StringIO()) as output:
