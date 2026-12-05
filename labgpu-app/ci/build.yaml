@@ -1,0 +1,32 @@
+# CI output is separate from the live labgpu-app:latest ImageStream.
+apiVersion: image.openshift.io/v1
+kind: ImageStream
+metadata:
+  name: labgpu-app-ci
+---
+apiVersion: build.openshift.io/v1
+kind: BuildConfig
+metadata:
+  name: labgpu-app-ci
+spec:
+  source:
+    type: Git
+    git:
+      uri: https://github.com/oxomi/IoT-Termproject.git
+      ref: feat/tekton-ci
+    contextDir: labgpu-app
+  strategy:
+    type: Docker
+    dockerStrategy:
+      dockerfilePath: Dockerfile
+  output:
+    to:
+      kind: ImageStreamTag
+      name: labgpu-app-ci:latest
+  resources:
+    requests: {cpu: 200m, memory: 512Mi}
+    limits: {memory: 1Gi}
+  completionDeadlineSeconds: 1200
+  runPolicy: Serial
+  successfulBuildsHistoryLimit: 3
+  failedBuildsHistoryLimit: 3

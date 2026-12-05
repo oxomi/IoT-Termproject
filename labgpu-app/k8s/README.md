@@ -62,6 +62,9 @@ python3 -m agent.client
 `main`에 push 후 `oc start-build labgpu-app --follow` → 새 이미지로 자동 롤아웃(마이그레이션 포함).
 Sprint 3: Tekton(빌드·테스트 자동화) + ArgoCD(이 디렉터리 동기화)로 대체.
 
+수동 실행용 Tekton CI 설정과 검증 절차는 [../ci/README.md](../ci/README.md) 참고.
+CI 이미지는 별도 ImageStream에 저장하며, GitHub push 트리거와 ArgoCD 배포 연결은 후속 작업이다.
+
 ## 참고
 
 - Deployment의 `image.openshift.io/triggers`가 이미지 필드를 바꾸므로, ArgoCD 연동 시

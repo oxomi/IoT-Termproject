@@ -1,0 +1,155 @@
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: labgpu-ci
+spec:
+  description: Test an exact Git commit with an isolated database, then build a candidate image.
+  params:
+    - name: revision
+      type: string
+      description: Full 40-character Git commit SHA from oxomi/IoT-Termproject.
+  results:
+    - name: image-digest
+      value: $(tasks.build.results.image-digest)
+    - name: build-name
+      value: $(tasks.build.results.build-name)
+  tasks:
+    - name: test
+      params:
+        - name: revision
+          value: $(params.revision)
+      taskSpec:
+        params:
+          - name: revision
+            type: string
+        volumes:
+          - name: source
+            emptyDir: {}
+          - name: test-db
+            emptyDir: {}
+        sidecars:
+          - name: postgres
+            image: quay.io/sclorg/postgresql-16-c9s:latest
+            env:
+              - {name: POSTGRESQL_USER, value: labgpu_test}
+              - {name: POSTGRESQL_PASSWORD, value: disposable-ci-password}
+              - {name: POSTGRESQL_DATABASE, value: labgpu_test}
+            volumeMounts:
+              - {name: test-db, mountPath: /var/lib/pgsql/data}
+            readinessProbe:
+              exec:
+                command: ["/bin/sh", "-c", "pg_isready -h 127.0.0.1 -p 5432"]
+              periodSeconds: 2
+            computeResources:
+              requests: {cpu: 100m, memory: 256Mi}
+              limits: {memory: 512Mi}
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities: {drop: [ALL]}
+              seccompProfile: {type: RuntimeDefault}
+        steps:
+          - name: pytest
+            image: registry.access.redhat.com/ubi9/python-312:latest
+            workingDir: /workspace/source
+            volumeMounts:
+              - {name: source, mountPath: /workspace/source}
+            env:
+              - name: REVISION
+                value: $(params.revision)
+              # Only the sidecar in this TaskRun pod is used. No production Secret is mounted.
+              - name: TEST_DATABASE_URL
+                value: postgresql+psycopg://labgpu_test:disposable-ci-password@127.0.0.1:5432/labgpu_test
+            computeResources:
+              requests: {cpu: 200m, memory: 512Mi}
+              limits: {memory: 1Gi}
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities: {drop: [ALL]}
+              seccompProfile: {type: RuntimeDefault}
+            script: |
+              #!/usr/bin/env bash
+              set -euo pipefail
+              python - <<'PY'
+              import os, re, tarfile, urllib.request
+              sha = os.environ['REVISION']
+              if not re.fullmatch(r'[0-9a-f]{40}', sha):
+                  raise SystemExit('revision must be a full lowercase commit SHA')
+              url = f'https://codeload.github.com/oxomi/IoT-Termproject/tar.gz/{sha}'
+              with urllib.request.urlopen(url, timeout=60) as response:
+                  with open('source.tar.gz', 'wb') as archive:
+                      import shutil
+                      shutil.copyfileobj(response, archive)
+              with tarfile.open('source.tar.gz') as archive:
+                  archive.extractall('checkout', filter='data')
+              PY
+              cd "checkout/IoT-Termproject-${REVISION}/labgpu-app"
+              python -m venv /workspace/source/venv
+              source /workspace/source/venv/bin/activate
+              python -m pip install --no-cache-dir -r requirements-dev.txt
+              python - <<'PY'
+              import os, time, psycopg
+              url = os.environ['TEST_DATABASE_URL'].replace('postgresql+psycopg://', 'postgresql://', 1)
+              for attempt in range(60):
+                  try:
+                      with psycopg.connect(url, connect_timeout=2):
+                          break
+                  except psycopg.OperationalError:
+                      if attempt == 59:
+                          raise
+                      time.sleep(2)
+              PY
+              python -m pytest -ra --junitxml=/workspace/source/pytest-results.xml
+    - name: build
+      runAfter: [test]
+      params:
+        - name: revision
+          value: $(params.revision)
+      taskSpec:
+        params:
+          - name: revision
+            type: string
+        results:
+          - name: image-digest
+          - name: build-name
+        steps:
+          - name: build
+            # CLI image already published by this cluster's OpenShift release.
+            image: quay.io/openshift-release-dev/ocp-v4.0-art-dev@sha256:6d6cb798e8b61d78106243dcdc7eb9e78413ba832ad835107261551c0be53158
+            env:
+              - name: REVISION
+                value: $(params.revision)
+              - name: BUILD_NAMESPACE
+                valueFrom:
+                  fieldRef: {fieldPath: metadata.namespace}
+            computeResources:
+              requests: {cpu: 100m, memory: 128Mi}
+              limits: {memory: 256Mi}
+            securityContext:
+              runAsNonRoot: true
+              allowPrivilegeEscalation: false
+              capabilities: {drop: [ALL]}
+              seccompProfile: {type: RuntimeDefault}
+            script: |
+              #!/usr/bin/env bash
+              set -euo pipefail
+              [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
+              build=$(oc -n "$BUILD_NAMESPACE" start-build labgpu-app-ci --commit="$REVISION" -o name)
+              printf '%s' "$build" > "$(results.build-name.path)"
+              for attempt in {1..240}; do
+                phase=$(oc -n "$BUILD_NAMESPACE" get "$build" -o jsonpath='{.status.phase}')
+                case "$phase" in
+                  Complete)
+                    digest=$(oc -n "$BUILD_NAMESPACE" get "$build" -o jsonpath='{.status.output.to.imageDigest}')
+                    [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+                    printf '%s' "$digest" > "$(results.image-digest.path)"
+                    exit 0 ;;
+                  Failed|Error|Cancelled)
+                    oc -n "$BUILD_NAMESPACE" logs "$build" || true
+                    exit 1 ;;
+                esac
+                sleep 5
+              done
+              echo "Timed out waiting for $build" >&2
+              exit 1
