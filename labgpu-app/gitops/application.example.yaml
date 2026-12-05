@@ -1,0 +1,22 @@
+# Replace spec.project with the project allowed for team21 in the Argo CD UI.
+# Register in the shared Argo CD control-plane namespace through its UI or an administrator.
+# This file is deliberately excluded from kustomization.yaml.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: labgpu-team2
+  namespace: openshift-gitops
+spec:
+  project: REPLACE_WITH_ARGO_PROJECT
+  source:
+    repoURL: https://github.com/oxomi/IoT-Termproject.git
+    targetRevision: feat/tekton-ci
+    path: labgpu-app/gitops
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: team2
+  # Start with manual sync to review adoption of the existing application.
+  # No deletion finalizer or automated prune is enabled.
+  syncPolicy:
+    syncOptions:
+      - ApplyOutOfSyncOnly=true

@@ -1,0 +1,24 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: team2
+resources:
+  - app.yaml
+images:
+  - name: labgpu-app
+    newName: image-registry.openshift-image-registry.svc:5000/team2/labgpu-app-ci
+    digest: sha256:44c28145d670dd6053aea6743f5686aee8b4793b0827fc41a58dfba433204d99
+patches:
+  - target:
+      kind: ConfigMap
+      name: labgpu-config
+    patch: |-
+      - op: replace
+        path: /data/APP_BASE_URL
+        value: https://labgpu-app-team2.apps.rosa.inst3-rosa.8kej.p3.openshiftapps.com
+  - target:
+      kind: Route
+      name: labgpu-app
+    patch: |-
+      - op: add
+        path: /spec/host
+        value: labgpu-app-team2.apps.rosa.inst3-rosa.8kej.p3.openshiftapps.com
