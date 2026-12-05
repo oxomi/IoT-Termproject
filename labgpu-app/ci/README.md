@@ -1,7 +1,7 @@
 # Tekton CI (team2)
 
-현재 단계: 수동 Tekton 실행은 검증 완료. GitHub Actions push 연동 파일을 추가했으며,
-전용 계정·GitHub Secret 설치 및 실제 자동 실행 검증은 아직 남아 있다. Argo CD 배포는 미연결이다.
+현재 단계: GitHub 브랜치 push → Tekton 테스트·이미지 빌드 → Actions 결과 표시까지
+실제 자동 실행 검증 완료. Argo CD 배포는 미연결이다.
 
 ## GitHub push 자동 실행
 
@@ -37,6 +37,7 @@ oc apply -n team2 -k labgpu-app/ci
 
 설정 스크립트는 최대 30일(720시간) 토큰을 발급하고 Secret으로 전달한다.
 실제 만료일은 클러스터 정책에 따라 짧아질 수 있으므로 출력된 UTC 만료일을 확인한다.
+2026-12-05 설정한 토큰 만료일: **2027-01-04 16:14:13 KST** (07:14:13 UTC).
 만료 전에 같은 스크립트를 실행하면 GitHub Secret을 갱신한다. 이전 토큰은 원래 만료일까지 유효하다.
 즉시 전체 폐기가 필요하면 dispatcher ServiceAccount를 삭제한 뒤 재생성하고 Secret을 다시 설정한다.
 GitHub 실행 취소는 이미 생성된 Tekton PipelineRun을 취소하지 않으며, 클러스터 실행 제한 시간은 유지된다.
@@ -105,8 +106,14 @@ Step 로그에 남고 JUnit XML은 임시 볼륨에만 남는다. 영구 테스�
   `sha256:8ccfd4276c0458d9f8ff84b475b8c26a5f60a46ec46366107f8b62fabe2157f5`.
 - 검증 후 운영 Deployment generation은 기존 `8`을 유지했고 웹앱/DB 모두 1개 Ready.
 - 작업 브랜치는 `feat/tekton-ci`이며 `main`에는 아직 병합하지 않음.
-- GitHub push 트리거: Actions 연동 파일 작성 완료, dispatcher 동작 테스트 4개 통과.
-  전용 계정 설치와 토큰의 GitHub Secret 저장은 승인 대기이며 실제 Actions 검증은 미완료.
+- GitHub push 자동 실행: 2026-12-05 **성공**.
+  [Actions 실행 47493040494](https://github.com/oxomi/IoT-Termproject/actions/runs/47493040494)
+  에서 dispatcher 테스트 4개, Tekton 앱 테스트 50개와 이미지 빌드가 모두 통과했다.
+  검증 커밋: `57c4f5f32ceb964a629b57f6aaa2e7e0553aa3e6`.
+- 자동 PipelineRun: `labgpu-gh-47493040494-1`, 빌드: `labgpu-app-ci-2`.
+  이미지 digest: `sha256:44c28145d670dd6053aea6743f5686aee8b4793b0827fc41a58dfba433204d99`.
+- 전용 계정·역할과 GitHub Actions Secret 설치 완료. dispatcher의 직접 Deployment 수정 권한 없음 확인.
+  운영 Deployment generation `8`, 웹앱/DB Ready 상태 유지. `main`은 변경하지 않음.
 - Argo CD: team2에 관리 RoleBinding과 managed-by 라벨은 있지만, team21은
   openshift-gitops의 Application을 생성하거나 조회할 수 없음. 수업용 Argo CD UI/RBAC 또는
   관리자 제공 Application 등록 방식을 확인한 뒤 연결할 것.
