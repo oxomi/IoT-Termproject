@@ -10,6 +10,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from app.config import get_settings
 from app.errors import install_error_handlers
+from app.observability import install_observability
 from app.routers import agent, auth, gpus, health, notifications, pages, reservations, subscriptions
 from app.services import mailer
 from app.services.reevaluator import run_forever
@@ -37,6 +38,7 @@ async def lifespan(_: FastAPI):
 def create_app() -> FastAPI:
     s = get_settings()
     app = FastAPI(title="언제비어? API", version="0.2.0", lifespan=lifespan)
+    install_observability(app)
     app.add_middleware(
         SessionMiddleware,
         secret_key=s.session_secret,

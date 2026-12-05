@@ -90,7 +90,10 @@ def process_outbox(s: Settings, now: datetime | None = None, sender: Sender = se
                     n.email_attempts += 1
                     if n.email_attempts >= s.mail_max_attempts:
                         n.email_status = "FAILED"
-                    log.warning("mail failed (%s/%s): %s", n.email_attempts, s.mail_max_attempts, e)
+                    log.warning('Mail delivery failed', extra={
+                        'event': 'mail_delivery_failed', 'attempt': n.email_attempts,
+                        'max_attempts': s.mail_max_attempts, 'error_type': type(e).__name__,
+                    })
             db.commit()
     return sent
 
@@ -101,6 +104,8 @@ async def run_forever() -> None:
     while True:
         try:
             await asyncio.to_thread(process_outbox, s)
-        except Exception:
-            log.exception("mail worker failed")
+        except Exception as error:
+            log.error('Mail worker failed', extra={
+                'event': 'mail_worker_failed', 'error_type': type(error).__name__,
+            })
         await asyncio.sleep(s.mail_interval_seconds)

@@ -38,6 +38,8 @@ async def run_forever() -> None:
     while True:
         try:
             await asyncio.to_thread(reevaluate_all, s)
-        except Exception:  # DB 일시 장애 등: 로그만 남기고 계속
-            log.exception("reevaluate failed")
+        except Exception as error:  # DB 일시 장애 등: 로그만 남기고 계속
+            log.error('State reevaluation failed', extra={
+                'event': 'reevaluate_failed', 'error_type': type(error).__name__,
+            })
         await asyncio.sleep(s.reevaluate_interval_seconds)

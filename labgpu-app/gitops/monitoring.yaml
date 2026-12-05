@@ -1,0 +1,46 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: labgpu-app
+  labels:
+    app: labgpu
+spec:
+  selector:
+    matchLabels:
+      app: labgpu
+      component: web
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: labgpu-app
+  labels:
+    app: labgpu
+spec:
+  groups:
+    - name: labgpu-web
+      rules:
+        - alert: LabgpuMetricsTargetDown
+          expr: up{namespace="team2",service="labgpu-app"} == 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "언제비어? 웹앱 지표 수집 실패"
+            description: "team2/labgpu-app의 지표 수집이 5분 이상 실패했습니다. Pod와 /readyz를 확인하세요."
+        - alert: LabgpuHighHttpErrorRate
+          expr: >-
+            (sum(rate(labgpu_http_requests_total{namespace="team2",status_code=~"5.."}[5m]))
+            / clamp_min(sum(rate(labgpu_http_requests_total{namespace="team2"}[5m])), 0.001) > 0.05)
+            and sum(increase(labgpu_http_requests_total{namespace="team2"}[5m])) >= 20
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "언제비어? HTTP 오류율 증가"
+            description: "최근 5분에 20건 이상 요청이 발생했고 5xx 비율이 5%를 넘는 상태가 지속됩니다. Loki의 http_request 로그를 확인하세요."

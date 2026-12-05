@@ -94,6 +94,8 @@ GPU 0: 사용 중 → idle(알림 확인), GPU 1: 계속 idle, GPU 2: 계속 사
 
 `Dockerfile`(UBI Python 3.12, non-root)과 `k8s/` 매니페스트 → [k8s/README.md](k8s/README.md)
 
+모니터링(`/metrics`, Prometheus)·JSON 요청 로그·Loki 검색 방법은 [observability/README.md](observability/README.md) 참고.
+
 ## 상태 판별 규칙
 
 | 상태 | 조건 (위에서부터 우선) |

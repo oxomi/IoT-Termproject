@@ -1,0 +1,20 @@
+# 웹앱 지표 수집 대상: 정상일 때 1
+up{namespace="team2",service="labgpu-app"}
+
+# Pod별 CPU 사용량 (cores)
+sum by (pod) (rate(container_cpu_usage_seconds_total{namespace="team2",container!="",container!="POD"}[5m]))
+
+# Pod별 메모리 working set (MiB)
+sum by (pod) (container_memory_working_set_bytes{namespace="team2",container!="",container!="POD"}) / 1024 / 1024
+
+# 엔드포인트별 초당 요청 수
+sum by (route) (rate(labgpu_http_requests_total{namespace="team2"}[5m]))
+
+# 전체 HTTP 5xx 오류율 (%), 요청이 없으면 0
+100 * (sum(rate(labgpu_http_requests_total{namespace="team2",status_code=~"5.."}[5m])) or vector(0)) / clamp_min(sum(rate(labgpu_http_requests_total{namespace="team2"}[5m])), 0.001)
+
+# 엔드포인트별 p95 응답 시간 (초)
+histogram_quantile(0.95, sum by (le, route) (rate(labgpu_http_request_duration_seconds_bucket{namespace="team2"}[5m])))
+
+# 앱의 메모리 사용량 (MiB)
+process_resident_memory_bytes{namespace="team2",service="labgpu-app"} / 1024 / 1024

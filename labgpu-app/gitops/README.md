@@ -10,6 +10,7 @@
 - Deployment `labgpu-app`
 - Service `labgpu-app`
 - HTTPS Route `labgpu-app`
+- ServiceMonitor / PrometheusRule `labgpu-app` (선택 항목 7번)
 
 기존 PostgreSQL, PVC, Secret, BuildConfig와 CI 리소스는 이 Application에서 관리하지 않는다.
 `app.yaml`은 기존 `k8s/app.yaml`을 바탕으로 작성한 GitOps용 웹앱 정의다.
@@ -51,7 +52,7 @@ Argo CD UI 권한도 없다면 관리자에게 위 설정으로 Application 등�
 
 1. 로컬에서 `oc apply --dry-run=server -n team2 -k labgpu-app/gitops` 실행.
 2. 브랜치에 파일을 push하고 Argo CD Application을 Manual 정책으로 등록.
-3. Argo CD Diff에서 위 4개 리소스, 동일 Route, 앱 이미지 교체와 ImageStream 트리거 제거를 확인.
+3. Argo CD Diff에서 위 리소스, 동일 Route, 앱 이미지 교체와 ImageStream 트리거 제거를 확인.
 4. 최초 Sync 후 `Synced / Healthy`, Deployment rollout, `/readyz`, 웹 로그인과 Agent 연동 확인.
 5. 최초 동기화가 정상인 뒤 자동 Sync를 설정하고 CI 성공 이미지 digest를 Git에 반영하도록 연결.
 

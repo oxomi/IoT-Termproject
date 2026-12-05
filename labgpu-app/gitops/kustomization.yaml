@@ -3,6 +3,7 @@ kind: Kustomization
 namespace: team2
 resources:
   - app.yaml
+  - monitoring.yaml
 images:
   - name: labgpu-app
     newName: image-registry.openshift-image-registry.svc:5000/team2/labgpu-app-ci
