@@ -92,6 +92,20 @@ logging-loki 저장소 상태와 조회 권한을 확인해달라고 요청한�
 운영 DB 장애나 SMTP 실패를 일부러 만들 필요는 없다. 실제 장애가 있으면 관련 이벤트로 원인을 추적한다.
 Grafana 별도 설치 여부보다 수집된 지표·실제 로그·문제 확인 과정을 증빙으로 남긴다.
 
+## 실제 검증 기록 (2026-12-05)
+
+- [Actions 47498017697](https://github.com/oxomi/IoT-Termproject/actions/runs/47498017697):
+  전체 앱 테스트 **56개**, CI 스크립트 테스트 **9개** 통과 후 자동 배포 완료.
+- 소스 커밋 `b48ffcc`, GitOps 이미지 갱신 커밋 `336353c`, Build `labgpu-app-ci-5`.
+- 배포 digest: `sha256:a28fdd99edbd4d564a4b4baa318f92f66f08ff7350973d7f66ce9627cf033675`.
+- 실제 `/login` 요청 3건 → HTTP 200 카운터 3, 없는 URL 요청 1건 → HTTP 404 카운터 1 확인.
+  `/metrics`에서 응답 시간 histogram도 확인했다.
+- 404 응답 request ID `6e943a363832443f864fb065fc571a7b`가 JSON Pod 로그의 request_id와 일치했다.
+- 앱/DB Ready 1/1, `/readyz` 정상. 기본 Pod 지표 조회 가능
+  (검증 시점 웹앱 CPU 5m / 메모리 74Mi, DB CPU 4m / 메모리 37Mi; 실시간 값은 변동).
+- 사용자 콘솔에서 기존 Loki team2 로그 조회 성공 확인.
+  새 request ID의 중앙 로그 검색과 Prometheus `up` 값은 콘솔 최종 확인 중이다.
+
 참고: [Prometheus Python client](https://prometheus.github.io/client_python/instrumenting/),
 [OpenShift ServiceMonitor](https://docs.redhat.com/en/documentation/monitoring_stack_for_red_hat_openshift/4.19/html/configuring_user_workload_monitoring/configuring-metrics-uwm),
 [Loki 로그 형식](https://docs.redhat.com/en/documentation/red_hat_openshift_logging/6.6/html/reference/lokistack-data-model-and-log-format).
