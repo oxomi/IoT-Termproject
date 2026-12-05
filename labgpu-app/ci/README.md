@@ -1,7 +1,7 @@
 # Tekton CI (team2)
 
 현재 단계: GitHub 브랜치 push → Tekton 테스트·이미지 빌드 → Actions 결과 표시까지
-실제 자동 실행 검증 완료. CI 성공 이미지 digest를 Git에 반영하는 job을 추가해 Argo CD와 연결한다.
+실제 자동 실행 검증 완료. CI 성공 이미지 digest의 Git 반영과 Argo CD 자동 배포까지 검증했다.
 
 ## GitHub push 자동 실행
 
@@ -119,7 +119,11 @@ Step 로그에 남고 JUnit XML은 임시 볼륨에만 남는다. 영구 테스�
 - 전용 계정·역할과 GitHub Actions Secret 설치 완료. dispatcher의 직접 Deployment 수정 권한 없음 확인.
   운영 Deployment generation `8`, 웹앱/DB Ready 상태 유지. `main`은 변경하지 않음.
 - Argo CD: UI에서 AppProject team2 / Application labgpu-app 등록, 최초 동기화 성공.
-  자동 동기화 활성화 완료. CI의 Git 이미지 갱신까지 포함한 전체 검증은 진행 중.
+  자동 동기화 활성화 완료.
+- 전체 자동 배포 검증: [Actions 47495342594](https://github.com/oxomi/IoT-Termproject/actions/runs/47495342594)
+  성공. CI 스크립트 테스트 9개 / 앱 테스트 50개 통과, `labgpu-app-ci-4` 빌드 성공,
+  Git 배포 버전 커밋 `616f4f6` 자동 생성, Argo CD의 실제 Pod 교체와 상태 응답 확인.
+  상세 기록: [GitOps README](../gitops/README.md).
 
 참고: [Tekton Tasks / Sidecars](https://tekton.dev/docs/pipelines/tasks/),
 [PipelineRuns](https://tekton.dev/docs/pipelines/pipelineruns/).

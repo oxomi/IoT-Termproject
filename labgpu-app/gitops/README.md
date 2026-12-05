@@ -1,8 +1,8 @@
 # Argo CD 배포 준비 (team2)
 
 현재 상태: AppProject `team2`의 Application `labgpu-app` 등록 및 최초 수동 동기화 성공.
-사용자가 UI에서 자동 동기화를 활성화했다. CI 성공 이미지의 Git 반영 기능을 연결했으며,
-실제 전체 자동 배포 검증 결과는 아래 기록을 참고한다.
+사용자가 UI에서 자동 동기화를 활성화했다. CI 성공 이미지의 Git 반영과 Argo CD 자동 배포까지
+실제 전체 흐름 검증을 완료했다. 결과는 아래 기록을 참고한다.
 
 ## 관리 범위
 
@@ -67,7 +67,17 @@ GitOps 파일만 바뀐 push는 CI를 실행하지 않아 빌드 반복을 방�
 - 2026-12-05: ConfigMap, Service, Deployment, Route 서버 dry-run 통과.
 - 최초 수동 Sync 완료: 화면 Synced / Healthy, Deployment 롤아웃 완료.
   ImageStream 트리거 제거 확인, `/healthz`, `/readyz`, `/login` 모두 HTTP 200.
-- 자동 Sync: 사용자 UI에서 활성화 확인. 전체 자동 배포 검증은 진행 중.
+- 자동 Sync: 2026-12-05 전체 흐름 검증 성공.
+  [Actions 실행 47495342594](https://github.com/oxomi/IoT-Termproject/actions/runs/47495342594)
+  에서 CI 스크립트 테스트 9개, 앱 테스트 50개, 이미지 빌드 및 Git 반영 job 모두 통과.
+- 검증 소스 커밋: `08290c4856f765e1b9d4459ed9ee8290de4c0e26`.
+  자동 배포 버전 커밋: `616f4f616c1f030d4c9cb7dec5df00c279d21bcf`.
+- PipelineRun: `labgpu-gh-47495342594-1`, Build: `labgpu-app-ci-4`.
+  배포된 digest: `sha256:ab148fa277300ffc2ce45b753b06b17591917cc70856c1c84774761b59f5df93`.
+- 수동 SYNC나 `oc apply` 없이 Deployment generation이 9 → 10으로 변경되고 롤아웃 완료.
+  앱과 마이그레이션 컨테이너에 동일 digest 적용, DB Ready 1/1,
+  `/healthz`, `/readyz`, `/login` HTTP 200 확인.
+- `main`은 `6316eaf2e66194d0ba6ec1546e292cda3b5e0c25`로 유지.
 - GitOps 이미지: `sha256:44c28145d670dd6053aea6743f5686aee8b4793b0827fc41a58dfba433204d99`.
 
 참고: [Argo CD Applications in any namespace](https://argo-cd.readthedocs.io/en/stable/operator-manual/app-any-namespace/).
