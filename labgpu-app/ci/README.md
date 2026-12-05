@@ -1,6 +1,47 @@
 # Tekton CI (team2)
 
-현재 단계: 수동 실행용 테스트·이미지 빌드 설정. GitHub push 트리거와 Argo CD 배포 연결은 아직 포함하지 않는다.
+현재 단계: 수동 Tekton 실행은 검증 완료. GitHub Actions push 연동 파일을 추가했으며,
+전용 계정·GitHub Secret 설치 및 실제 자동 실행 검증은 아직 남아 있다. Argo CD 배포는 미연결이다.
+
+## GitHub push 자동 실행
+
+`.github/workflows/tekton-ci.yaml`은 `feat/tekton-ci`의 앱/CI 코드 변경 push만 처리한다.
+Markdown 문서만 수정한 push는 실행하지 않는다. `main`, 다른 브랜치, PR 이벤트는 처리하지 않는다.
+
+```text
+feat/tekton-ci push
+  → GitHub Actions (전달 스크립트 테스트)
+  → OpenShift API로 labgpu-ci PipelineRun 생성
+  → Tekton: 테스트 → 검증 이미지 빌드
+  → Actions가 최종 성공/실패를 기다리고 결과·이미지 digest 표시
+```
+
+저장소 webhook 설정은 사용하지 않는다. GitHub Actions에는 다음 Secret이 필요하다.
+
+| 이름 | 용도 |
+|---|---|
+| `LABGPU_OPENSHIFT_SERVER` | OpenShift API HTTPS 주소 |
+| `LABGPU_OPENSHIFT_TOKEN` | team2의 CI 실행 전용 계정 토큰 |
+
+`rbac.yaml`의 `labgpu-ci-dispatcher`는 team2에서 PipelineRun 생성·조회 권한을 가진다.
+`labgpu-ci-runner`는 `labgpu-app-ci` 빌드 시작과 빌드 결과 조회에 사용한다.
+개인 로그인 토큰과 운영 DB Secret은 Actions로 보내지 않는다.
+PipelineRun 생성 권한은 워크로드를 실행할 수 있는 권한이므로 GitHub 저장소 쓰기 권한은 신뢰하는 팀원에게만 부여한다.
+
+설치·연결(접속 토큰의 GitHub 저장에 대한 승인 후):
+
+```powershell
+oc apply -n team2 -k labgpu-app/ci
+.\labgpu-app\ci\setup-github.ps1
+```
+
+설정 스크립트는 최대 30일(720시간) 토큰을 발급하고 Secret으로 전달한다.
+실제 만료일은 클러스터 정책에 따라 짧아질 수 있으므로 출력된 UTC 만료일을 확인한다.
+만료 전에 같은 스크립트를 실행하면 GitHub Secret을 갱신한다. 이전 토큰은 원래 만료일까지 유효하다.
+즉시 전체 폐기가 필요하면 dispatcher ServiceAccount를 삭제한 뒤 재생성하고 Secret을 다시 설정한다.
+GitHub 실행 취소는 이미 생성된 Tekton PipelineRun을 취소하지 않으며, 클러스터 실행 제한 시간은 유지된다.
+CI YAML을 수정했을 때는 `oc apply -n team2 -k labgpu-app/ci`로 클러스터 정의도 갱신해야 한다.
+Actions는 지정된 Pipeline을 실행하며 Git의 CI 정의를 자동 설치하지 않는다.
 
 ## 실행 흐름
 
@@ -39,8 +80,8 @@ oc get taskruns -n team2
 
 `run.ps1 -Revision <SHA> -DryRun`은 PipelineRun 생성 요청만 서버에서 검증한다.
 실제 설치 전에는 참조 Pipeline이 존재하지 않으므로 실행 가능성까지 보장하지 않는다.
-PipelineRun은 기존 `pipeline` ServiceAccount를 사용한다. 이 계정에는 team2의
-`openshift-pipelines-edit` RoleBinding이 이미 존재한다.
+새 PipelineRun은 `labgpu-ci-runner` ServiceAccount를 사용한다.
+초기 검증 실행 `labgpu-ci-bcdp6`은 기존 `pipeline` ServiceAccount로 실행한 결과다.
 
 ## 결과 확인
 
@@ -64,9 +105,8 @@ Step 로그에 남고 JUnit XML은 임시 볼륨에만 남는다. 영구 테스�
   `sha256:8ccfd4276c0458d9f8ff84b475b8c26a5f60a46ec46366107f8b62fabe2157f5`.
 - 검증 후 운영 Deployment generation은 기존 `8`을 유지했고 웹앱/DB 모두 1개 Ready.
 - 작업 브랜치는 `feat/tekton-ci`이며 `main`에는 아직 병합하지 않음.
-- GitHub push 트리거: 미구현. 현재 계정은 저장소 push 권한은 있지만 admin 권한은 없으며,
-  webhook 조회는 404 및 `admin:repo_hook` scope 필요 안내를 반환함.
-  토큰 scope와 저장소 webhook 관리 권한을 확인하거나, 소유자가 webhook을 등록해야 함.
+- GitHub push 트리거: Actions 연동 파일 작성 완료, dispatcher 동작 테스트 4개 통과.
+  전용 계정 설치와 토큰의 GitHub Secret 저장은 승인 대기이며 실제 Actions 검증은 미완료.
 - Argo CD: team2에 관리 RoleBinding과 managed-by 라벨은 있지만, team21은
   openshift-gitops의 Application을 생성하거나 조회할 수 없음. 수업용 Argo CD UI/RBAC 또는
   관리자 제공 Application 등록 방식을 확인한 뒤 연결할 것.

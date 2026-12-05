@@ -1,0 +1,34 @@
+name: Tekton CI
+
+on:
+  push:
+    branches: [feat/tekton-ci]
+    paths:
+      - labgpu-app/**
+      - .github/workflows/tekton-ci.yaml
+      - '!**/*.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tekton-ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Checkout pushed commit
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check CI dispatcher behavior
+        run: python3 -m unittest discover -s labgpu-app/ci -p test_dispatch.py
+      - name: Run Tekton tests and candidate image build
+        env:
+          OPENSHIFT_SERVER: ${{ secrets.LABGPU_OPENSHIFT_SERVER }}
+          OPENSHIFT_TOKEN: ${{ secrets.LABGPU_OPENSHIFT_TOKEN }}
+          PYTHONUNBUFFERED: '1'
+        run: python3 labgpu-app/ci/dispatch.py

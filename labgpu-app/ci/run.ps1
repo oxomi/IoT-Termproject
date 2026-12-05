@@ -12,7 +12,7 @@ $run = @{
     metadata = @{ generateName = 'labgpu-ci-'; namespace = 'team2' }
     spec = @{
         pipelineRef = @{ name = 'labgpu-ci' }
-        taskRunTemplate = @{ serviceAccountName = 'pipeline' }
+        taskRunTemplate = @{ serviceAccountName = 'labgpu-ci-runner' }
         timeouts = @{ pipeline = '45m0s'; tasks = '40m0s' }
         params = @(@{ name = 'revision'; value = $Revision })
     }
