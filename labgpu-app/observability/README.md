@@ -13,9 +13,9 @@
   PrometheusRule에 수집 실패·지속적인 5xx 오류율 경보를 정의했다. 외부 메일/Slack 통보는 구성하지 않는다.
 - team21은 ServiceMonitor 직접 생성·조회 권한이 없지만, 기존 Argo CD의 team2 관리 역할에는
   `monitoring.coreos.com` 리소스 관리 권한이 명시적으로 위임돼 있어 GitOps로 배포한다.
-  AppProject 허용 여부와 실제 Prometheus 수집 상태는 Argo CD/콘솔에서 확인해야 한다.
+  실제 Prometheus 수집 성공은 콘솔의 `up = 1`과 앱 요청 지표 그래프로 확인했다.
 - 로깅 Operator, Loki Operator, logging-view-plugin과 team2 로그 조회 RoleBinding은 설치돼 있다.
-  그러나 설치만으로 수집 성공을 보장하지 않는다. Loki에서 실제 새 로그가 조회되어야 8번 검증 완료다.
+  Loki에서 새 JSON 요청 로그의 request_id·상태 코드·응답 시간을 조회해 중앙 수집을 확인했다.
 
 ## 지표 확인
 
@@ -103,8 +103,15 @@ Grafana 별도 설치 여부보다 수집된 지표·실제 로그·문제 확�
 - 404 응답 request ID `6e943a363832443f864fb065fc571a7b`가 JSON Pod 로그의 request_id와 일치했다.
 - 앱/DB Ready 1/1, `/readyz` 정상. 기본 Pod 지표 조회 가능
   (검증 시점 웹앱 CPU 5m / 메모리 74Mi, DB CPU 4m / 메모리 37Mi; 실시간 값은 변동).
-- 사용자 콘솔에서 기존 Loki team2 로그 조회 성공 확인.
-  새 request ID의 중앙 로그 검색과 Prometheus `up` 값은 콘솔 최종 확인 중이다.
+- 사용자 콘솔 화면에서 `up = 1` 확인: namespace `team2`, job `labgpu-app`,
+  Pod `labgpu-app-67bc486fd4-j2q9f`의 메트릭 수집 성공.
+- `labgpu_http_requests_total{namespace="team2"}` 조회에서 시간에 따라 증가하는 요청 카운터 확인.
+- Observe → Logs에서 새 앱 JSON 로그의 중앙 수집 확인 (2026-12-05 21:18:14 KST):
+  `event=http_request`, `method=POST`, `route=/api/v1/agent/snapshots`,
+  `status_code=200`, `duration_ms=18.761`, `request_id` 필드 확인.
+  앱 JSON은 수집기가 붙인 Kubernetes 메타데이터 안의 `message` 문자열에 포함돼 있다.
+- 선택 7번의 Prometheus 지표 수집·조회와 8번의 Loki 중앙 로그 수집·조회 검증 완료.
+  경보 발생·외부 알림 전송과 위 404 요청 ID의 Loki 검색은 별도로 검증하지 않았다.
 
 참고: [Prometheus Python client](https://prometheus.github.io/client_python/instrumenting/),
 [OpenShift ServiceMonitor](https://docs.redhat.com/en/documentation/monitoring_stack_for_red_hat_openshift/4.19/html/configuring_user_workload_monitoring/configuring-metrics-uwm),
