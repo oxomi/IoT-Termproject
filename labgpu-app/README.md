@@ -96,7 +96,7 @@ GPU 0: 사용 중 → idle(알림 확인), GPU 1: 계속 idle, GPU 2: 계속 사
 
 모니터링(`/metrics`, Prometheus)·JSON 요청 로그·Loki 검색 방법은 [observability/README.md](observability/README.md) 참고.
 
-CI·GitOps부터 모니터링·중앙 로그까지 약 6분 시연 순서와 증빙 체크리스트는 [DEMO.md](DEMO.md) 참고.
+배포 전체 구조, 담당 작업과 이유, 쉬운 개념 설명 및 발표 예상 질문은 [DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md) 참고.
 
 ## 상태 판별 규칙
 
