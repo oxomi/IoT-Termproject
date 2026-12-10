@@ -78,7 +78,7 @@ python3 -m agent.client --dry-run --once      # 전송 없이 수집 결과만 �
 python3 -m agent.client --alias-map aliases.json   # 60초마다 전송 (tmux/nohup으로 유지)
 ```
 
-- `aliases.json`: `{"리눅스계정": "웹 아이디"}`. 여기에 없는 계정은 `unregistered`로만 전송(계정명 노출 방지).
+- `aliases.json`: `{"리눅스계정": "웹 아이디"}`. 등록된 계정은 가명을 표시하고, 나머지는 리눅스 계정명을 표시한다. 프로세스 소유자를 읽을 수 없을 때만 `확인 불가`로 표시한다.
 - GPU를 쓰는 사람의 웹 아이디가 진행 중인 예약의 예약자와 같으면, 그 예약 종료 시각이 "종료 예정"으로 표시된다.
 - 배포 후에는 `LABGPU_API_URL`만 ROSA Route의 HTTPS 주소로 바꾸면 된다.
 

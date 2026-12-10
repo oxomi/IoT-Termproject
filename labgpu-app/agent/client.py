@@ -107,7 +107,7 @@ def main(argv=None) -> int:
     p.add_argument("--source", default=os.environ.get("AGENT_SOURCE", "real"), choices=["real", "mock"])
     p.add_argument("--interval", type=float, default=float(os.environ.get("AGENT_INTERVAL", "60")))
     p.add_argument("--alias-map", default=os.environ.get("ALIAS_MAP"),
-                   help='JSON 파일: {"리눅스계정": "표시할 가명"}. 없는 계정은 unregistered로 전송')
+                   help='JSON 파일: {"리눅스계정": "표시할 가명"}. 없는 계정은 리눅스 계정명으로 전송')
     p.add_argument("--once", action="store_true", help="한 번만 수집·전송하고 종료")
     p.add_argument("--dry-run", action="store_true", help="전송하지 않고 JSON만 출력")
     a = p.parse_args(argv)

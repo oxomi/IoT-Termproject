@@ -45,7 +45,7 @@
     const pct = g.memory_total_mib ? Math.min(100, (g.memory_used_mib / g.memory_total_mib) * 100) : 0;
     const ageSec = g.last_collected_at ? (serverNow - new Date(g.last_collected_at)) / 1000 : Infinity;
     const delayed = ageSec > DELAY_WARN_SECONDS;
-    const users = g.users.length ? g.users.map((u) => (u === "unregistered" ? "미등록 사용자" : u)).map(esc).join(", ") : "-";
+    const users = g.users.length ? g.users.map((u) => (u === "unregistered" ? "확인 불가" : u)).map(esc).join(", ") : "-";
 
     // 유휴 점유는 연산이 멈췄지만 기존 프로세스가 남은 상태다.
     const holdMin = g.idle_hold && g.compute_idle_since
@@ -82,7 +82,7 @@
         <div class="bar" aria-label="VRAM 사용률 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
         <dl class="kv">
           <dt>VRAM</dt><dd>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB · 사용률 ${g.utilization_pct}%</dd>
-          <dt>사용자</dt><dd>${users}</dd>
+          <dt>프로세스 소유자</dt><dd>${users}</dd>
           <dt>종료 예정</dt><dd>${endText(g)}</dd>
           <dt>${g.current_reservation ? "진행 중 예약" : "다음 예약"}</dt><dd>${reservationText(g)}</dd>
           <dt>최신 수집</dt><dd>${fmtTime(g.last_collected_at)}

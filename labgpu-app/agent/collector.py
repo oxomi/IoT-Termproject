@@ -1,7 +1,7 @@
 """nvidia-smi 수집기 (표준 라이브러리만 사용, Python 3.8+).
 
 두 쿼리를 실행해 CSV를 파싱하고 GPU별 스냅샷을 만든다.
-프로세스 소유자는 /proc/<pid> 소유 UID로 확인하고, alias map에 등록된 가명만 전송한다.
+프로세스 소유자는 /proc/<pid> 소유 UID로 확인한다. alias map이 있으면 가명을, 없으면 리눅스 계정명을 전송한다.
 """
 from __future__ import annotations
 
@@ -112,7 +112,7 @@ def pid_owner(pid: int) -> Optional[str]:
 def to_alias(username: Optional[str], alias_map: Dict[str, str]) -> str:
     if username and username in alias_map:
         return alias_map[username]
-    return UNREGISTERED
+    return username or UNREGISTERED
 
 
 def collect(alias_map: Dict[str, str], owner=pid_owner) -> List[dict]:

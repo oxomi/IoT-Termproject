@@ -23,8 +23,15 @@ def test_collect_maps_users_with_alias(monkeypatch):
     owners = {1234: "kim", 1300: "stranger"}
     gpus = collector.collect({"kim": "student-a"}, owner=owners.get)
     assert gpus[0]["process_count"] == 2
-    assert gpus[0]["users"] == ["student-a", "unregistered"]  # 미승인 계정명은 보내지 않음
+    assert gpus[0]["users"] == ["stranger", "student-a"]  # 가명이 없으면 리눅스 계정명
     assert gpus[1]["process_count"] == 0 and gpus[1]["users"] == []
+
+
+def test_collect_marks_owner_unknown_only_when_proc_lookup_fails(monkeypatch):
+    outputs = {"--query-gpu": GPU_CSV, "--query-compute-apps": APPS_CSV}
+    monkeypatch.setattr(collector, "run", lambda cmd, timeout=10: next(v for k, v in outputs.items() if cmd[1].startswith(k)))
+    gpus = collector.collect({}, owner=lambda pid: None)
+    assert gpus[0]["users"] == ["unregistered"]
 
 
 def test_collect_apps_failure_marks_invalid(monkeypatch):
