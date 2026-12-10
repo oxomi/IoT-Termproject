@@ -13,7 +13,7 @@ AVAILABLE로 바뀌는 순간 같은 트랜잭션에서 PENDING 구독을 TRIGGE
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -122,7 +122,7 @@ def has_overdue_occupancy(db: Session, gpu: Gpu, now: datetime) -> bool:
             Reservation.gpu_id == gpu.id,
             Reservation.status == ReservationStatus.CONFIRMED.value,
             Reservation.start_at <= now,
-            func.coalesce(User.gpu_account_alias, User.username).in_(users),
+            or_(User.username.in_(users), User.gpu_account_alias.in_(users)),
         )
         .order_by(Reservation.end_at.desc())
         .limit(1)

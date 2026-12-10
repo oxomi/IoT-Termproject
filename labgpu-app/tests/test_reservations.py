@@ -1,6 +1,6 @@
 """예약: 충돌 409, 인접 허용, 동시 요청, 즉시 예약 조건 (PostgreSQL)."""
 import threading
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -153,6 +153,28 @@ def test_overdue_idle_process_is_not_available_for_immediate_reservation(
     with pytest.raises(ApiError) as error:
         reserve(db, settings, next_user, gpu, 0, 60, now=at(421))
     assert error.value.code == "GPU_NOT_AVAILABLE"
+
+
+def test_username_matches_process_owner_even_when_alias_is_set(
+    client, db, settings, make_user, ingest, clock
+):
+    owner = make_user("pnudtn11", alias="other-alias", display_name="test")
+    for t in (0, 60, 120, 180):
+        ingest(t, [gpu_item()])
+    gpu = get_gpu(db)
+    reserve(db, settings, owner, gpu, 0, 2, now=at(181))
+    held = gpu_item(process_count=1, memory_used_mib=5300, utilization_pct=0, users=["pnudtn11"])
+    ingest(240, [gpu_item(busy=True, users=["pnudtn11"])])
+    clock.now = at(241)
+    login(client, "pnudtn11")
+    item = client.get("/api/v1/gpus").json()["items"][0]
+    assert item["end_status"] == "SCHEDULED"
+    assert datetime.fromisoformat(item["expected_end_at"]) == at(301)
+    for t in (300, 360, 420, 480):
+        ingest(t, [held])
+    clock.now = at(481)
+    item = client.get("/api/v1/gpus").json()["items"][0]
+    assert item["state"] == "IN_USE" and item["end_status"] == "OVERDUE"
 
 
 def test_unregistered_idle_occupancy_allows_immediate_registration(

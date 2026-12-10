@@ -42,8 +42,8 @@ def _brief(r: Reservation, me: User) -> ReservationBrief:
 
 
 def _matches(r: Reservation, users: list[str]) -> bool:
-    """Agent가 보낸 사용자 가명이 예약자의 웹 아이디(또는 CLI로 지정한 alias)와 같으면 같은 사람."""
-    return (r.user.gpu_account_alias or r.user.username) in users
+    """GPU 계정 가명과 웹 아이디 중 어느 쪽으로 수집돼도 예약자와 연결한다."""
+    return r.user.username in users or (r.user.gpu_account_alias is not None and r.user.gpu_account_alias in users)
 
 
 def build_gpu_out(gpu: Gpu, reservations: list[Reservation], me: User, now: datetime, pending: dict) -> GpuOut:
