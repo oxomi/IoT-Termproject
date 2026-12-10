@@ -7,7 +7,7 @@ resources:
 images:
   - name: labgpu-app
     newName: image-registry.openshift-image-registry.svc:5000/team2/labgpu-app-ci
-    digest: sha256:b07ec1325505a17cbe2050d5ac5f373df40a15d7e7d2bd16bef165f7879f4359
+    digest: sha256:86cd04abdf06964ee07c2dabeea4fa71c026e84cf0fdc7debc916b747e0d750e
 patches:
   - target:
       kind: ConfigMap
