@@ -86,7 +86,7 @@ def build_gpu_out(gpu: Gpu, reservations: list[Reservation], me: User, now: date
         next_reservation=_brief(upcoming, me) if upcoming else None,
         my_subscription_pending=gpu.id in pending,
         my_subscription_id=pending.get(gpu.id),
-        idle_hold=is_idle_hold(reading_of(gpu), get_settings()),
+        idle_hold=gpu.state == GpuState.IN_USE.value and is_idle_hold(reading_of(gpu), get_settings()),
         compute_idle_since=gpu.compute_idle_since,
     )
 

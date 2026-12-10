@@ -3,9 +3,9 @@
 판정 순서(위에서부터 우선):
   UNKNOWN   데이터 오류 / 수집 없음 / 최신 수집이 stale_seconds(150초) 초과
   IN_USE    프로세스 ≥1 또는 VRAM > busy_vram_mib 또는 사용률 > busy_util_pct
-            단, 사용률 ≤ busy_util_pct가 idle_hold_seconds(3분) 연속이면 '유휴 점유'로 보고 아래로 진행
+            낮은 사용률이 지속돼도 프로세스가 남아 있으면 점유 중으로 유지
   RESERVED  현재 진행 중 예약 또는 lead(10분) 안에 시작하는 예약 존재
-  AVAILABLE idle_since 기준으로 최신 샘플까지 idle_required_seconds(180초) 이상, 또는 유휴 점유
+  AVAILABLE idle_since 기준으로 최신 샘플까지 idle_required_seconds(180초) 이상
   CHECKING  그 외 (idle이지만 180초 미충족)
 
 AVAILABLE로 바뀌는 순간 같은 트랜잭션에서 PENDING 구독을 TRIGGERED로 바꾸고 알림을 만든다.
@@ -63,9 +63,7 @@ def evaluate_state(r: GpuReading, now: datetime, has_imminent_reservation: bool,
     if (now - r.last_collected_at).total_seconds() > s.stale_seconds:
         return GpuState.UNKNOWN
     if is_busy(r.process_count, r.memory_used_mib, r.utilization_pct, s):
-        if not is_idle_hold(r, s):
-            return GpuState.IN_USE
-        return GpuState.RESERVED if has_imminent_reservation else GpuState.AVAILABLE
+        return GpuState.IN_USE
     if has_imminent_reservation:
         return GpuState.RESERVED
     if r.idle_since is not None and (r.last_collected_at - r.idle_since).total_seconds() >= s.idle_required_seconds:

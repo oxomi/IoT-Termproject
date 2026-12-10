@@ -132,6 +132,29 @@ def test_still_running_after_reservation_end_stays_in_use(client, db, settings, 
     assert item["state"] == "IN_USE" and item["end_status"] == "OVERDUE"
 
 
+def test_overdue_idle_process_is_not_available_for_immediate_reservation(
+    client, db, settings, make_user, ingest, clock
+):
+    owner = make_user("owner", alias="owner")
+    next_user = make_user("next-user")
+    for t in (0, 60, 120, 180):
+        ingest(t, [gpu_item()])
+    gpu = get_gpu(db)
+    reserve(db, settings, owner, gpu, 0, 1, now=at(181))
+    held = gpu_item(process_count=1, memory_used_mib=5300, utilization_pct=0, users=["owner"])
+    for t in (240, 300, 360, 420):
+        ingest(t, [held])
+    clock.now = at(421)
+    login(client, "next-user")
+    item = client.get("/api/v1/gpus").json()["items"][0]
+    assert item["state"] == "IN_USE"
+    assert item["idle_hold"] is True
+    assert item["end_status"] == "OVERDUE"
+    with pytest.raises(ApiError) as error:
+        reserve(db, settings, next_user, gpu, 0, 60, now=at(421))
+    assert error.value.code == "GPU_NOT_AVAILABLE"
+
+
 
 def test_cancel_future_and_return_active(db, settings, make_user, available_gpu):
     from app.services.reservations import cancel_reservation

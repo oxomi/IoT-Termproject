@@ -113,7 +113,7 @@ class GpuOut(BaseModel):
     next_reservation: ReservationBrief | None
     my_subscription_pending: bool
     my_subscription_id: uuid.UUID | None = None  # 카드에서 바로 알림 취소할 때 사용
-    # 프로세스가 VRAM을 잡고 있지만 사용률이 10분 이상 낮아 AVAILABLE로 본 경우
+    # 프로세스가 VRAM을 잡고 있지만 사용률이 낮은 점유 상태
     idle_hold: bool = False
     compute_idle_since: datetime | None = None
 

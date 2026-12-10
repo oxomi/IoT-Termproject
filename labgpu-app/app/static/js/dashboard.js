@@ -47,12 +47,16 @@
     const delayed = ageSec > DELAY_WARN_SECONDS;
     const users = g.users.length ? g.users.map((u) => (u === "unregistered" ? "미등록 사용자" : u)).map(esc).join(", ") : "-";
 
-    // 유휴 점유: 프로세스가 VRAM을 잡고 있지만 사용률이 10분 이상 낮아 '사용 가능'으로 본 경우
+    // 유휴 점유도 실제 프로세스가 남아 있으면 사용 중이다.
     const holdMin = g.idle_hold && g.compute_idle_since
       ? Math.floor((serverNow - new Date(g.compute_idle_since)) / 60000) : null;
     const hold = holdMin !== null
-      ? `<div class="hold">유휴 점유 · ${holdMin}분째 연산 없음 · 남은 VRAM ${gb(g.memory_total_mib - g.memory_used_mib)} GB</div>`
+      ? `<div class="hold">유휴 점유 · ${holdMin}분째 연산 없음 · 사용 중인 프로세스가 남아 있습니다</div>`
       : "";
+    const overdue = g.end_status === "OVERDUE"
+      ? `<div class="hold warn">예약 종료 후에도 GPU를 사용 중입니다. 다음 예약자는 실제 반납을 확인해 주세요.</div>` : "";
+    const nextRisk = g.state === "IN_USE" && g.next_reservation && g.next_reservation.is_mine
+      ? `<div class="hold warn">내 다음 예약이 있습니다. 현재 GPU가 사용 중이므로 시작 전에 상태를 확인해 주세요.</div>` : "";
 
     const canNow = g.state === "AVAILABLE" && !delayed;
     const canFuture = g.state !== "UNKNOWN";
@@ -74,6 +78,7 @@
           <span class="state ${g.state}">${STATE_LABEL[g.state] || g.state}</span>
         </div>
         ${hold}
+        ${overdue}${nextRisk}
         <div class="bar" aria-label="VRAM 사용률 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
         <dl class="kv">
           <dt>VRAM</dt><dd>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB · 사용률 ${g.utilization_pct}%</dd>
@@ -296,7 +301,7 @@
     document.getElementById("reserve-title").textContent = `GPU ${g.gpu_index} 예약`;
     document.getElementById("reserve-hint").textContent = immediate
       ? "지금 바로 사용할 시간을 고르세요. 최대 24시간까지 예약할 수 있습니다."
-      : "지금은 쓸 수 없지만 이후 시간으로 예약할 수 있습니다. 최대 24시간까지 예약할 수 있습니다.";
+      : "이후 시간을 예약할 수 있습니다. 현재 작업이 예약 시작 전까지 끝난다는 보장은 없으니, 사용 전에 GPU 상태를 확인해 주세요. 최대 24시간까지 예약할 수 있습니다.";
     const keep = sameGpu && !!form.start.value;
     if (!keep) {
       const start = new Date(Date.now() + (immediate ? 0 : 10 * 60 * 1000));
