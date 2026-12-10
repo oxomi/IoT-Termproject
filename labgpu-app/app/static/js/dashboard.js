@@ -62,7 +62,7 @@
     const canFuture = g.state !== "UNKNOWN";
     let actions;
     if (g.state === "AVAILABLE") {
-      actions = `<button class="btn btn-primary" data-act="reserve" data-now="1" ${canNow ? "" : "disabled"}>GPU 예약</button>`;
+      actions = `<button class="btn btn-primary" data-act="reserve" data-now="1" ${canNow ? "" : "disabled"}>사용 시간 등록</button>`;
     } else {
       const subBtn = g.my_subscription_id
         ? `<button class="btn btn-ghost" data-act="unsubscribe" title="비면 알려주는 알림을 취소합니다">알림 취소</button>`
@@ -298,7 +298,9 @@
     const sameGpu = target && target.id === g.id;
     target = g;
     tlStart = Date.now();
-    document.getElementById("reserve-title").textContent = `GPU ${g.gpu_index} 예약`;
+    document.getElementById("reserve-title").textContent = immediate
+      ? `GPU ${g.gpu_index} 사용 시간 등록` : `GPU ${g.gpu_index} 예약`;
+    submitBtn.textContent = immediate ? "사용 시간 등록" : "예약하기";
     document.getElementById("reserve-hint").textContent = immediate
       ? "지금 바로 사용할 시간을 고르세요. 최대 24시간까지 예약할 수 있습니다."
       : "이후 시간을 예약할 수 있습니다. 현재 작업이 예약 시작 전까지 끝난다는 보장은 없으니, 사용 전에 GPU 상태를 확인해 주세요. 최대 24시간까지 예약할 수 있습니다.";
@@ -323,6 +325,7 @@
     if (!target) return;
     errBox.hidden = true;
     submitBtn.disabled = true;
+    const immediate = target.state === "AVAILABLE";
     try {
       await api("POST", "/api/v1/reservations", {
         gpu_id: target.id,
@@ -332,7 +335,7 @@
       dialog.close();
       form.reset();
       target = null;
-      toast("예약 완료", "예약 목록에서 확인할 수 있습니다.");
+      toast(immediate ? "사용 시간 등록 완료" : "예약 완료", "예약 목록에서 확인할 수 있습니다.");
       refresh();
     } catch (e) {
       // 그사이 다른 사람이 예약한 경우: 목록을 다시 불러오면 겹침 안내가 갱신된다
