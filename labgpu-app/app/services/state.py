@@ -3,9 +3,9 @@
 판정 순서(위에서부터 우선):
   UNKNOWN   데이터 오류 / 수집 없음 / 최신 수집이 stale_seconds(150초) 초과
   IN_USE    프로세스 ≥1 또는 VRAM > busy_vram_mib 또는 사용률 > busy_util_pct
-            낮은 사용률이 지속돼도 프로세스가 남아 있으면 점유 중으로 유지
+            단, 연산 사용률이 3분 연속 낮으면 유휴 점유로 보되 종료 초과 작업은 유지
   RESERVED  현재 진행 중 예약 또는 lead(10분) 안에 시작하는 예약 존재
-  AVAILABLE idle_since 기준으로 최신 샘플까지 idle_required_seconds(180초) 이상
+  AVAILABLE idle_since 기준 180초 이상, 또는 종료 초과가 아닌 유휴 점유
   CHECKING  그 외 (idle이지만 180초 미충족)
 
 AVAILABLE로 바뀌는 순간 같은 트랜잭션에서 PENDING 구독을 TRIGGERED로 바꾸고 알림을 만든다.
@@ -13,7 +13,7 @@ AVAILABLE로 바뀌는 순간 같은 트랜잭션에서 PENDING 구독을 TRIGGE
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -56,14 +56,17 @@ def is_idle_hold(r: GpuReading, s: Settings) -> bool:
     )
 
 
-def evaluate_state(r: GpuReading, now: datetime, has_imminent_reservation: bool, s: Settings) -> GpuState:
+def evaluate_state(r: GpuReading, now: datetime, has_imminent_reservation: bool, s: Settings,
+                   overdue_occupancy: bool = False) -> GpuState:
     """순수 함수: DB 없이 테스트 가능."""
     if not r.valid or r.last_collected_at is None:
         return GpuState.UNKNOWN
     if (now - r.last_collected_at).total_seconds() > s.stale_seconds:
         return GpuState.UNKNOWN
     if is_busy(r.process_count, r.memory_used_mib, r.utilization_pct, s):
-        return GpuState.IN_USE
+        if not is_idle_hold(r, s) or overdue_occupancy:
+            return GpuState.IN_USE
+        return GpuState.RESERVED if has_imminent_reservation else GpuState.AVAILABLE
     if has_imminent_reservation:
         return GpuState.RESERVED
     if r.idle_since is not None and (r.last_collected_at - r.idle_since).total_seconds() >= s.idle_required_seconds:
@@ -107,6 +110,26 @@ def has_imminent_reservation(db: Session, gpu_id, now: datetime, s: Settings) ->
     return db.execute(q).first() is not None
 
 
+def has_overdue_occupancy(db: Session, gpu: Gpu, now: datetime) -> bool:
+    """현재 프로세스 사용자와 연결된 가장 최근 시작된 예약이 이미 끝났는지 확인한다."""
+    users = [u for u in (gpu.users_json or []) if u != "unregistered"]
+    if not users or gpu.process_count < 1:
+        return False
+    latest_end = db.execute(
+        select(Reservation.end_at)
+        .join(User, User.id == Reservation.user_id)
+        .where(
+            Reservation.gpu_id == gpu.id,
+            Reservation.status == ReservationStatus.CONFIRMED.value,
+            Reservation.start_at <= now,
+            func.coalesce(User.gpu_account_alias, User.username).in_(users),
+        )
+        .order_by(Reservation.end_at.desc())
+        .limit(1)
+    ).scalar_one_or_none()
+    return latest_end is not None and latest_end <= now
+
+
 def reading_of(gpu: Gpu) -> GpuReading:
     return GpuReading(
         valid=gpu.valid,
@@ -121,7 +144,8 @@ def reading_of(gpu: Gpu) -> GpuReading:
 
 def apply_state(db: Session, gpu: Gpu, now: datetime, s: Settings) -> GpuState:
     """GPU 행이 이미 FOR UPDATE로 잠겨 있다고 가정한다. 상태를 재평가하고 바뀌면 저장·알림 처리."""
-    new_state = evaluate_state(reading_of(gpu), now, has_imminent_reservation(db, gpu.id, now, s), s)
+    new_state = evaluate_state(reading_of(gpu), now, has_imminent_reservation(db, gpu.id, now, s), s,
+                               overdue_occupancy=has_overdue_occupancy(db, gpu, now))
     if gpu.state != new_state.value:
         gpu.state = new_state.value
         gpu.state_changed_at = now

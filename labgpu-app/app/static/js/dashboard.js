@@ -47,11 +47,11 @@
     const delayed = ageSec > DELAY_WARN_SECONDS;
     const users = g.users.length ? g.users.map((u) => (u === "unregistered" ? "미등록 사용자" : u)).map(esc).join(", ") : "-";
 
-    // 유휴 점유도 실제 프로세스가 남아 있으면 사용 중이다.
+    // 유휴 점유는 연산이 멈췄지만 기존 프로세스가 남은 상태다.
     const holdMin = g.idle_hold && g.compute_idle_since
       ? Math.floor((serverNow - new Date(g.compute_idle_since)) / 60000) : null;
     const hold = holdMin !== null
-      ? `<div class="hold">유휴 점유 · ${holdMin}분째 연산 없음 · 사용 중인 프로세스가 남아 있습니다</div>`
+      ? `<div class="hold">유휴 점유 · ${holdMin}분째 연산 없음 · 기존 프로세스가 다시 연산할 수 있습니다</div>`
       : "";
     const overdue = g.end_status === "OVERDUE"
       ? `<div class="hold warn">예약 종료 후에도 GPU를 사용 중입니다. 다음 예약자는 실제 반납을 확인해 주세요.</div>` : "";

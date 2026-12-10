@@ -90,14 +90,14 @@ def test_agent_clock_skew_corrected_by_sent_at(db, settings, server):
 
 
 def test_idle_hold_via_ingest(db, ingest):
-    """낮은 사용률이 이어져도 프로세스와 VRAM 점유가 남으면 IN_USE."""
+    """연산 사용률이 3분 연속 낮으면 VRAM 점유가 남아도 AVAILABLE."""
     held = lambda util=0, umax=None: [gpu_item(0, process_count=1, memory_used_mib=5300, utilization_pct=util,
                                                  utilization_max_pct=umax)]
     for t in (0, 60, 120):
         ingest(t, held(umax=0))
         assert get_gpu(db, 0).state == GpuState.IN_USE.value
     ingest(180, held(umax=0))
-    assert get_gpu(db, 0).state == GpuState.IN_USE.value
+    assert get_gpu(db, 0).state == GpuState.AVAILABLE.value
     # 전송 순간은 0%였지만 그 사이 5초 측정에서 80%가 있었으면 사용 중
     ingest(240, held(util=0, umax=80))
     assert get_gpu(db, 0).state == GpuState.IN_USE.value

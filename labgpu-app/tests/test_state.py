@@ -75,8 +75,8 @@ def test_busy_thresholds(settings):
     assert is_busy(1, 0, 0, settings)
 
 
-def test_idle_hold_keeps_gpu_in_use(settings):
-    """사용률이 3분 연속 낮아도 프로세스가 남아 있으면 사용 중이다."""
+def test_idle_hold_is_shareable_except_overdue_occupancy(settings):
+    """유휴 점유는 공유 가능하지만 종료 초과 작업은 계속 보호한다."""
     from app.services.state import is_idle_hold
 
     def held(compute_idle_since, util=0):
@@ -84,9 +84,10 @@ def test_idle_hold_keeps_gpu_in_use(settings):
                           memory_used_mib=5300, utilization_pct=util, compute_idle_since=at(compute_idle_since))
 
     assert evaluate_state(held(-179), at(1), False, settings) is GpuState.IN_USE
-    assert evaluate_state(held(-180), at(1), False, settings) is GpuState.IN_USE
+    assert evaluate_state(held(-180), at(1), False, settings) is GpuState.AVAILABLE
     assert is_idle_hold(held(-180), settings)
-    assert evaluate_state(held(-180), at(1), True, settings) is GpuState.IN_USE
+    assert evaluate_state(held(-180), at(1), True, settings) is GpuState.RESERVED
+    assert evaluate_state(held(-180), at(1), False, settings, overdue_occupancy=True) is GpuState.IN_USE
 
 
 def test_compute_idle_resets_when_util_rises(settings):

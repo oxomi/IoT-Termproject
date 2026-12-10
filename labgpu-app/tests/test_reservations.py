@@ -155,6 +155,22 @@ def test_overdue_idle_process_is_not_available_for_immediate_reservation(
     assert error.value.code == "GPU_NOT_AVAILABLE"
 
 
+def test_unregistered_idle_occupancy_allows_immediate_registration(
+    client, db, settings, make_user, ingest, clock
+):
+    user = make_user("sharing-user")
+    held = gpu_item(process_count=1, memory_used_mib=5300, utilization_pct=0,
+                    users=["unregistered"])
+    for t in (0, 60, 120, 180):
+        ingest(t, [held])
+    gpu = get_gpu(db)
+    clock.now = at(181)
+    login(client, "sharing-user")
+    item = client.get("/api/v1/gpus").json()["items"][0]
+    assert item["state"] == "AVAILABLE" and item["idle_hold"] is True
+    assert reserve(db, settings, user, gpu, 0, 60, now=at(181)).status == "CONFIRMED"
+
+
 
 def test_cancel_future_and_return_active(db, settings, make_user, available_gpu):
     from app.services.reservations import cancel_reservation

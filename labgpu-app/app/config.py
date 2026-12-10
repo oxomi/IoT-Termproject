@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     sample_gap_seconds: int = 90
     busy_vram_mib: int = 256
     busy_util_pct: int = 10  # 상시 떠 있는 가벼운 프로세스(5~7%)는 사용 중으로 보지 않음
-    # 프로세스가 VRAM을 잡고 있으나 사용률이 낮은 시간을 표시한다. 가용 판정에는 사용하지 않는다.
+    # 프로세스가 VRAM을 잡고 있어도 연산 사용률이 낮은 상태가 이 시간 지속되면 유휴 점유로 본다.
     idle_hold_seconds: int = 180
     reservation_lead_minutes: int = 10
 
