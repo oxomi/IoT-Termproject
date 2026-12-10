@@ -62,6 +62,8 @@ label { display: flex; flex-direction: column; gap: .25rem; font-size: .9rem; ma
 input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); border-radius: 8px; }
 .toggle { flex-direction: row; align-items: center; margin: 0; }
 .form-error { color: var(--danger); font-size: .9rem; margin: .25rem 0 .75rem; }
+.signup-account-notice { background: #fff4e5; border: 1px solid #f1c27d; border-radius: 8px; padding: .75rem .85rem; font-size: .88rem; margin: .85rem 0; }
+.signup-account-notice strong { display: block; margin-bottom: .3rem; }
 
 /* ---------- banner ---------- */
 .banner { padding: .6rem .9rem; border-radius: 8px; margin-bottom: 1rem; background: #fff4e5; border: 1px solid #f1c27d; }
