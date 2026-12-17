@@ -107,6 +107,7 @@ input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); bo
 .bar { height: 8px; background: #e6ebe8; border-radius: 999px; overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--brand); }
 .card.st-IN_USE .bar > i { background: var(--in_use); }
+.card .meters .bar.vram > i { background: #8a9ba8; }
 .meters { font-size: .88rem; display: grid; grid-template-columns: 6.5rem 1fr auto; align-items: center; gap: .35rem .5rem; }
 .meters > span { color: var(--muted); }
 .meters > b { font-weight: 500; text-align: right; font-variant-numeric: tabular-nums; }

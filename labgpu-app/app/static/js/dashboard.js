@@ -91,7 +91,7 @@
           <div class="bar" aria-label="GPU 사용률 ${util}%"><i style="width:${util}%"></i></div>
           <b>${g.utilization_pct}%</b>
           <span>VRAM</span>
-          <div class="bar" aria-label="VRAM 사용 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
+          <div class="bar vram" aria-label="VRAM 사용 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
           <b>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB</b>
         </div>
         <dl class="kv">
