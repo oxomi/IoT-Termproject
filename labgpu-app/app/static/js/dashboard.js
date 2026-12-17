@@ -44,6 +44,7 @@
 
   function card(g, serverNow) {
     const pct = g.memory_total_mib ? Math.min(100, (g.memory_used_mib / g.memory_total_mib) * 100) : 0;
+    const util = Math.max(0, Math.min(100, Number(g.utilization_pct) || 0));
     const ageSec = g.last_collected_at ? (serverNow - new Date(g.last_collected_at)) / 1000 : Infinity;
     const delayed = ageSec > DELAY_WARN_SECONDS;
     const users = g.users.length ? g.users.map((u) => (u === "unregistered" ? "확인 불가" : u)).map(esc).join(", ") : "-";
@@ -85,9 +86,15 @@
         </div>
         ${hold}
         ${overdue}${nextRisk}
-        <div class="bar" aria-label="VRAM 사용률 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
+        <div class="meters">
+          <span>사용률</span>
+          <div class="bar" aria-label="GPU 사용률 ${util}%"><i style="width:${util}%"></i></div>
+          <b>${g.utilization_pct}%</b>
+          <span>VRAM</span>
+          <div class="bar" aria-label="VRAM 사용 ${pct.toFixed(0)}%"><i style="width:${pct}%"></i></div>
+          <b>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB</b>
+        </div>
         <dl class="kv">
-          <dt>VRAM</dt><dd>${gb(g.memory_used_mib)} / ${gb(g.memory_total_mib)} GB · 사용률 ${g.utilization_pct}%</dd>
           <dt>프로세스 소유자</dt><dd>${users}</dd>
           <dt>종료 예정</dt><dd>${endText(g)}</dd>
           <dt>${g.current_reservation ? "진행 중 예약" : "다음 예약"}</dt><dd>${reservationText(g)}</dd>
