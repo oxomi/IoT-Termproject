@@ -215,10 +215,8 @@
   }
 
   function renderSlots() {
-    if (!slots.length) {
-      slotList.innerHTML = `<li class="muted">잡힌 예약이 없습니다. 원하는 시간을 자유롭게 고르세요.</li>`;
-      return;
-    }
+    slotList.hidden = !slots.length; // 예약이 없으면 빈 타임라인만으로 충분하다
+    if (!slots.length) return;
     const { s, e } = sel();
     slotList.innerHTML = slots.map((r) => {
       const a = new Date(r.start_at).getTime(), b = new Date(r.end_at).getTime();
@@ -249,10 +247,12 @@
     } else { msg = `${range(s, e)} · ${durText(d)}`; cls = "good"; ok = true; }
     statusBox.innerHTML = msg;
     statusBox.className = `res-status ${cls}`;
+    statusBox.hidden = ok; // 정상이면 입력칸과 사용 시간 버튼이 이미 보여 주므로 문제가 있을 때만 띄운다
     submitBtn.disabled = !ok;
   }
 
   async function loadSlots(gpuId, keepUserRange) {
+    slotList.hidden = false;
     slotList.innerHTML = `<li class="muted">불러오는 중…</li>`;
     const to = new Date(Date.now() + 48 * HOUR).toISOString();
     try {
@@ -315,8 +315,8 @@
       ? `GPU ${g.gpu_index} 사용 시간 등록` : `GPU ${g.gpu_index} 예약`;
     submitBtn.textContent = immediate ? "사용 시간 등록" : "예약하기";
     document.getElementById("reserve-hint").textContent = immediate
-      ? "지금 바로 사용할 시간을 고르세요. 최대 24시간까지 예약할 수 있습니다."
-      : "이후 시간을 예약할 수 있습니다. 현재 작업이 예약 시작 전까지 끝난다는 보장은 없으니, 사용 전에 GPU 상태를 확인해 주세요. 최대 24시간까지 예약할 수 있습니다.";
+      ? "지금부터 사용할 시간을 고르세요. (최대 24시간)"
+      : "사용 전에 GPU가 비었는지 확인해 주세요. (최대 24시간)";
     const keep = sameGpu && !!form.start.value;
     if (!keep) {
       const start = new Date(Date.now() + (immediate ? 0 : 10 * 60 * 1000));
