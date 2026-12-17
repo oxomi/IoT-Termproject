@@ -298,7 +298,7 @@
     setRange(free, free + (e - s));
   });
   track.addEventListener("click", (ev) => {
-    if (ev.target.classList.contains("tl-block")) return;
+    // 이미 예약된 구간을 눌러도 그 시각으로 옮긴다. 겹치면 빨간 표시와 안내가 떠서 차단을 바로 보여 준다.
     const rect = track.getBoundingClientRect();
     const t = tlStart + ((ev.clientX - rect.left) / rect.width) * TL_SPAN;
     let s = Math.round(t / (10 * 60 * 1000)) * 10 * 60 * 1000; // 10분 단위

@@ -86,6 +86,9 @@ input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); bo
 
 /* ---------- GPU cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; }
+/* 대시보드만 넓게 써서 넓은 화면에서는 GPU 7장을 4열 두 줄로 한 화면에 보여 준다 */
+.container:has(#gpu-grid) { max-width: 1680px; }
+@media (min-width: 1300px) { .grid { grid-template-columns: repeat(4, 1fr); } }
 .placeholder { color: var(--muted); padding: 1.5rem; text-align: center; }
 .card {
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
@@ -98,7 +101,7 @@ input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); bo
 .card.st-CHECKING { border-top-color: var(--checking); }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
 .card-head h3 { margin: 0; font-size: 1rem; }
-.state { font-weight: 700; font-size: .85rem; }
+.state { font-weight: 700; font-size: .85rem; white-space: nowrap; }
 .state.IN_USE { color: var(--in_use); }
 .state.AVAILABLE { color: var(--available); }
 .state.RESERVED { color: var(--reserved); }
@@ -137,7 +140,7 @@ input { font: inherit; padding: .5rem .6rem; border: 1px solid var(--border); bo
 .tl-track { position: relative; height: 26px; background: #fff; border: 1px solid var(--border); border-radius: 6px; cursor: pointer; overflow: hidden; }
 .tl-track b { position: absolute; top: 0; bottom: 0; width: 1px; background: #eef1ef; }
 .tl-track i { position: absolute; top: 0; bottom: 0; }
-.tl-block { background: #9aa8a2; cursor: help; }
+.tl-block { background: #9aa8a2; }
 .tl-block.mine { background: var(--reserved); }
 .tl-sel { background: rgba(31, 86, 67, .22); border: 2px solid var(--brand); border-radius: 4px; pointer-events: none; }
 .tl-sel.bad { background: rgba(179, 38, 30, .2); border-color: var(--danger); }
