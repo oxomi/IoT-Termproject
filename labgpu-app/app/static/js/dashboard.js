@@ -35,7 +35,8 @@
     if (!r) return "-";
     const who = r.is_mine ? "나" : esc(r.user_display_name);
     const isCurrent = r === g.current_reservation;
-    const cancel = r.is_mine
+    // 진행 중인 내 예약은 카드 아래 "반납하기" 버튼으로 처리하므로 여기서는 다음 예약 취소만 둔다.
+    const cancel = r.is_mine && !isCurrent
       ? ` <button class="link-btn" data-act="cancel-res" data-rid="${r.id}" data-active="${isCurrent ? 1 : 0}">${isCurrent ? "반납" : "취소"}</button>`
       : "";
     return `${fmt(r.start_at)} ~ ${fmt(r.end_at)} (${who})${cancel}`;
@@ -60,8 +61,13 @@
 
     const canNow = g.state === "AVAILABLE" && !delayed;
     const canFuture = g.state !== "UNKNOWN";
+    const mine = g.current_reservation && g.current_reservation.is_mine ? g.current_reservation : null;
     let actions;
-    if (g.state === "AVAILABLE") {
+    if (mine) {
+      // 지금 내가 쓰는 시간이면 반납을 주 버튼으로 둔다. 내 GPU에 알림 신청은 의미가 없어 뺀다.
+      actions = `<button class="btn btn-primary" data-act="cancel-res" data-rid="${mine.id}" data-active="1">반납하기</button>
+                 <button class="btn btn-ghost" data-act="reserve" ${canFuture ? "" : "disabled"}>예약하기</button>`;
+    } else if (g.state === "AVAILABLE") {
       actions = `<button class="btn btn-primary" data-act="reserve" data-now="1" ${canNow ? "" : "disabled"}>사용 시간 등록</button>`;
     } else {
       const subBtn = g.my_subscription_id
